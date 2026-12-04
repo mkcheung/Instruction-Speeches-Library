@@ -7,11 +7,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateProfileRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Every field can be sent alone (the profile page saves one field at a
      * time), but a display name that is sent can't be blank: TrimStrings and

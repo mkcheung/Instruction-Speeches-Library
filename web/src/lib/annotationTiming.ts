@@ -1,9 +1,9 @@
 /** Canonical authoring geometry. End is derived for the existing start/duration API. */
-export const MAX_ANNOTATION_START_MS = 9_999_999_999
-export const MIN_ANNOTATION_LENGTH_MS = 500
-export const MAX_ANNOTATION_LENGTH_MS = 120_000
+const MAX_ANNOTATION_START_MS = 9_999_999_999
+const MIN_ANNOTATION_LENGTH_MS = 500
+const MAX_ANNOTATION_LENGTH_MS = 120_000
 
-export type AnnotationTimingType = 'range' | 'point'
+type AnnotationTimingType = 'range' | 'point'
 export interface TimingAnnotation {
   id: string
   start_seconds: number
@@ -11,7 +11,7 @@ export interface TimingAnnotation {
   voice: unknown | null
   timing_type?: AnnotationTimingType | null
 }
-export interface AnnotationGeometry {
+interface AnnotationGeometry {
   type: AnnotationTimingType
   startMs: number
   endMs: number
@@ -88,7 +88,7 @@ export function validateAnnotationPoint(position: string, durationMs: number | n
   return { valid: message === null, startMs, message, conflicts }
 }
 
-export interface AnnotationSelectionValidation {
+interface AnnotationSelectionValidation {
   valid: boolean
   errors: { start?: string; end?: string; body?: string; general?: string }
   conflicts: TimingAnnotation[]

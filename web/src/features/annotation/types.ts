@@ -7,7 +7,7 @@
  * as-is, no case converter.
  */
 
-export type AnnotationKind = 'praise' | 'correction' | 'observation'
+type AnnotationKind = 'praise' | 'correction' | 'observation'
 
 /** App\Enums\TranscriptStatus without `not_applicable`, which only ever comes with `voice: null`.
  * Checked by api/tests/Unit/FrontendStatusContractTest.php, which parses this exact
@@ -54,7 +54,7 @@ export interface Annotation {
   voice: AnnotationVoice | null
 }
 
-export function isVoiceAnnotation(annotation: Annotation): boolean {
+function isVoiceAnnotation(annotation: Annotation): boolean {
   return annotation.voice !== null
 }
 
@@ -107,7 +107,7 @@ export interface VoiceAudioUrlResponse {
   audio: { url: string; expires_at: string }
 }
 
-export type VoiceCommentaryMode = 'play' | 'text' | 'none'
+type VoiceCommentaryMode = 'play' | 'text' | 'none'
 
 /** Owner playback uses a separate contract; legacy voice-only clients stay valid. */
 export type CommentaryPlaybackMode = 'all' | 'written' | 'voice' | 'off'
@@ -121,10 +121,6 @@ export interface CommentaryPlaybackPreference {
 
 export interface CommentaryPlaybackPreferenceResponse {
   commentary_playback: CommentaryPlaybackPreference
-}
-
-export interface VoiceCommentaryPreferenceResponse {
-  voice_commentary: { speech_id: number; mode: VoiceCommentaryMode; experienced: boolean }
 }
 
 /** `PATCH /speeches/{speech}/annotations/{annotation}` body — must include
@@ -169,7 +165,7 @@ export function isAnnotationConflict(data: unknown): data is AnnotationConflictR
  * `id`/`username`/`name` when the reviewer's account has been erased —
  * resolve the label via `reviewerLabel()` (`@/lib/reviewerLabel`), never
  * `.name` directly. */
-export interface AnnotationsReviewer {
+interface AnnotationsReviewer {
   id?: number
   username?: string
   name?: string

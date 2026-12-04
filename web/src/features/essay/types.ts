@@ -48,7 +48,7 @@ export interface UpdateEssayPayload {
  * response rather than hardcoded, same reasoning as
  * `AnnotationConflictResponse`.
  */
-export interface EssayConflictResponse {
+interface EssayConflictResponse {
   message: string
   conflictSource: string
   current: Essay

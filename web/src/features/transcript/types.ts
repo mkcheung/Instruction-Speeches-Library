@@ -24,7 +24,7 @@ import type { Speech } from '@/features/speech/types'
  * against a real generated row (or `App\Services\Captions\
  * TranscriptDeriver`, which builds this column) before shipping.
  */
-export interface TranscriptSegment {
+interface TranscriptSegment {
   start: number
   end: number
   text: string

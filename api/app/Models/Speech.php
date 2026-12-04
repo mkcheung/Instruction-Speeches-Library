@@ -16,11 +16,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * MODERNIZATION_PLAN §6.3, §6.11. `supersedes`/`supersededBy` implement the
- * "linked to a previous attempt" chain — the DB's `< id` CHECK and the
- * partial unique index on `supersedes_id` are the real enforcement (see the
- * migration); these relations just walk what the DB already guarantees is a
- * cycle-free, at-most-one-successor chain. Cross-owner linking is NOT a DB
+ * MODERNIZATION_PLAN §6.3, §6.11. `supersedes` (plus a `supersedes_id`
+ * lookup for the successor direction) implements the "linked to a previous
+ * attempt" chain — the DB's `< id` CHECK and the partial unique index on
+ * `supersedes_id` are the real enforcement (see the migration); the relation
+ * just walks what the DB already guarantees is a cycle-free,
+ * at-most-one-successor chain. Cross-owner linking is NOT a DB
  * constraint (the owner lives on a different row of the same table) — that
  * lives in App\Services\SpeechService::linkSupersedes.
  *
@@ -53,7 +54,7 @@ use Illuminate\Support\Str;
  * STEP-14-deploy-hardening.md phpstan level 8: `user_id` is `NOT NULL`
  * (every speech has an owner), but Larastan infers `BelongsTo` as
  * nullable generically from the relation method's return type alone.
- * `supersedes`/`supersededBy` are deliberately NOT overridden — that FK
+ * `supersedes` is deliberately NOT overridden — that FK
  * is genuinely optional and every call site already null-checks it.
  * @property-read User $user
  */
@@ -95,17 +96,6 @@ class Speech extends Model
     public function supersedes(): BelongsTo
     {
         return $this->belongsTo(Speech::class, 'supersedes_id');
-    }
-
-    /**
-     * The newer attempt that replaces this one, if any. At most one, per
-     * the migration's `uq_speeches_successor` partial unique index.
-     *
-     * @return HasOne<Speech, $this>
-     */
-    public function supersededBy(): HasOne
-    {
-        return $this->hasOne(Speech::class, 'supersedes_id');
     }
 
     /**

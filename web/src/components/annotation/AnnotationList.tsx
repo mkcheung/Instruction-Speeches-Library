@@ -78,9 +78,9 @@ const PAGE_SIZE = 6
 const RETRY_PREFIX = 'transcript-retry-'
 
 export interface AnnotationRevealRequest { id: string; token: number }
-export interface AnnotationRevealResult { id: string; token: number; status: 'revealed' | 'deferred' | 'unavailable' }
+interface AnnotationRevealResult { id: string; token: number; status: 'revealed' | 'deferred' | 'unavailable' }
 export interface AcknowledgedSave { id: string; token: number }
-export interface SavedNotesHoldState { editing: boolean; operating: boolean; locked: boolean }
+interface SavedNotesHoldState { editing: boolean; operating: boolean; locked: boolean }
 
 export interface AnnotationListProps {
   annotations: readonly Annotation[]

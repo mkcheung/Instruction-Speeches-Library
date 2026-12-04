@@ -4,8 +4,14 @@ namespace App\Http\Responses\Fortify;
 
 use Illuminate\Http\JsonResponse;
 use Laravel\Fortify\Contracts\PasswordResetResponse as PasswordResetResponseContract;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse as SuccessfulPasswordResetLinkRequestResponseContract;
 
-class PasswordResetResponse implements PasswordResetResponseContract
+/**
+ * Success response for both password-broker flows — forgot-password (reset
+ * link sent) and reset-password (password changed). Fortify resolves each
+ * contract with `['status' => $status]`, the broker's translation key.
+ */
+class PasswordStatusResponse implements PasswordResetResponseContract, SuccessfulPasswordResetLinkRequestResponseContract
 {
     public function __construct(protected string $status) {}
 

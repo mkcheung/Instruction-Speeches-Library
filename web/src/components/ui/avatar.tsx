@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
  * Every place an avatar renders from STEP-13 forward should use this
  * instead of hand-rolling the fallback again.
  */
-export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
 const SIZE_CLASSES: Record<AvatarSize, string> = {
   // 32px — connections-rail tiles, compact lists
@@ -24,7 +24,7 @@ const SIZE_CLASSES: Record<AvatarSize, string> = {
   xl: 'size-40',
 }
 
-export interface AvatarProps {
+interface AvatarProps {
   src?: string | null
   /** Empty by default (matching the original inline pattern) — the name
    * sitting right next to every avatar in this app already announces who

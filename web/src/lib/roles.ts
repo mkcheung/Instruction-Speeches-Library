@@ -160,7 +160,7 @@ export function primaryNavItemsFor(user: Pick<CurrentUser, 'roles' | 'username'>
  * call site whether it can hand `to` to `navigate()` or must perform a
  * real cross-origin navigation instead (see `NavItem.external`'s own
  * docblock for why the two cannot be treated the same). */
-export interface PostLoginDestination {
+interface PostLoginDestination {
   to: string
   external: boolean
 }

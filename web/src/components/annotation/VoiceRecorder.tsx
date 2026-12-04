@@ -10,7 +10,7 @@ import { isDefinitiveAnnotationFailure } from '@/lib/annotationSaveOutcome'
 
 const MAX_RECORDING_MS = 90_000
 type RecorderState = 'idle' | 'requesting' | 'recording' | 'preview' | 'denied' | 'no-device' | 'unsupported' | 'error'
-export type VoiceRecorderPhase = RecorderState | 'saving' | 'uncertain'
+type VoiceRecorderPhase = RecorderState | 'saving' | 'uncertain'
 /** Derived UI facts for one recorder session. `blocksToolSwitch` is true only from the moment
  *  microphone permission is requested until the MediaRecorder has actually stopped (or failed). */
 export interface VoiceRecorderSessionReport {
@@ -20,9 +20,9 @@ export interface VoiceRecorderSessionReport {
   blocksToolSwitch: boolean
 }
 /** `report === null` means that session is gone (unmounted); only clear state owned by `sessionId`. */
-export type VoiceRecorderSessionCallback = (sessionId: string, report: VoiceRecorderSessionReport | null) => void
+type VoiceRecorderSessionCallback = (sessionId: string, report: VoiceRecorderSessionReport | null) => void
 /** Emitted once per saved note per recorder session, only after the exact UUID/position/point acknowledgement. */
-export type VoiceRecorderSavedCallback = (saved: Annotation, sessionId: string) => void
+type VoiceRecorderSavedCallback = (saved: Annotation, sessionId: string) => void
 interface VoiceSubmission { audio: Blob; clientUuid: string; startMs: number }
 function useVideoPaused(videoEl: HTMLVideoElement | null): boolean {
   const [paused, setPaused] = useState(() => videoEl?.paused ?? true)

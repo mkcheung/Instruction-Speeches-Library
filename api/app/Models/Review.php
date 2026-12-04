@@ -59,9 +59,9 @@ use Illuminate\Support\Carbon;
  * (`speech_id`/`speech_owner_id` are both `NOT NULL` — see the migration's
  * raw SQL). Without this, Larastan infers every `BelongsTo` as nullable
  * from the relation method's generic return type alone, regardless of the
- * FK's real nullability. `reviewer`/`invitedBy`/`revokedBy` are
- * deliberately NOT listed here — `reviewer_id`/`invited_by_id`/
- * `revoked_by_id` are genuinely nullable columns (erasure nulls
+ * FK's real nullability. `reviewer`/`invitedBy` are deliberately NOT
+ * listed here — `reviewer_id`/`invited_by_id` (and the relation-less
+ * `revoked_by_id`) are genuinely nullable columns (erasure nulls
  * `reviewer_id`; see ReviewResource's own comment), and every call site
  * already null-checks them correctly. `speech` IS listed as nullable
  * despite `speech_id` being `NOT NULL` — Speech uses SoftDeletes, and the
@@ -158,14 +158,6 @@ class Review extends Model
     public function invitedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by_id');
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function revokedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'revoked_by_id');
     }
 
     /**

@@ -2,14 +2,14 @@ import type { CommentaryPlaybackMode, CommentaryPlaybackPreference } from '@/fea
 import { isCommentaryPlaybackMode } from '@/lib/commentaryPlayback'
 import { isTerminalAccessError } from '@/lib/errorStatus'
 
-export interface PlaybackPreferenceTransport {
+interface PlaybackPreferenceTransport {
   read: () => Promise<CommentaryPlaybackPreference>
   write: (mode: CommentaryPlaybackMode) => Promise<CommentaryPlaybackPreference>
   cancel: () => void
   confirmed: (preference: CommentaryPlaybackPreference) => void
 }
 
-export interface PlaybackPreferenceState {
+interface PlaybackPreferenceState {
   mode: CommentaryPlaybackMode
   ready: boolean
   loading: boolean

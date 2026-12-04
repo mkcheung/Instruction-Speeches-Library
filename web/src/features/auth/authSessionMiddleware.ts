@@ -11,12 +11,12 @@ import {
 import type { CurrentUser } from './types'
 
 /** The slice of an RTK Query API this middleware needs: its cache can be dropped as a unit. */
-export interface ResettableApi {
+interface ResettableApi {
   reducerPath: string
   util: { resetApiState: () => unknown }
 }
 
-export interface AuthSessionMiddlewareOptions {
+interface AuthSessionMiddlewareOptions {
   authApi: typeof AuthApi
   /** Every registered private cache (profile, speech, review, notification, annotation, essay, caption,
    * transcript, report, privacy, coachApplication, connection). Auth is managed separately. */

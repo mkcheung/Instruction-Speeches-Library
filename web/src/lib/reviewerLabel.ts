@@ -8,7 +8,7 @@
  * rather than reading `.name` directly, or a `{ display_name }`-shaped
  * object silently yields `undefined` instead of the label.
  */
-export interface ReviewerIdentity {
+interface ReviewerIdentity {
   id?: number
   username?: string
   name?: string

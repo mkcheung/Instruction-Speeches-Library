@@ -10,8 +10,6 @@ import type {
   CreateVoiceAnnotationPayload,
   UpdateAnnotationPayload,
   VoiceAudioUrlResponse,
-  VoiceCommentaryMode,
-  VoiceCommentaryPreferenceResponse,
 } from '@/features/annotation/types'
 
 /**
@@ -33,7 +31,7 @@ import type {
 export const annotationApi = createApi({
   reducerPath: 'annotationApi',
   baseQuery: baseQueryWithCsrfRetry,
-  tagTypes: ['Annotations', 'VoicePreference', 'CommentaryPlaybackPreference'],
+  tagTypes: ['Annotations', 'CommentaryPlaybackPreference'],
   endpoints: (builder) => ({
     getAnnotations: builder.query<AnnotationsResponse, { speechId: number; reviewId: number }>({
       query: ({ speechId, reviewId }) =>
@@ -133,22 +131,6 @@ export const annotationApi = createApi({
       invalidatesTags: (_result, _error, { reviewId }) => [{ type: 'Annotations', id: reviewId }],
     }),
 
-    updateVoiceCommentaryPreference: builder.mutation<
-      VoiceCommentaryPreferenceResponse,
-      { speechId: number; mode: VoiceCommentaryMode; experienced: boolean }
-    >({
-      query: ({ speechId, mode, experienced }) => ({
-        url: `/api/me/preferences/voice-commentary/${speechId}`,
-        method: 'PATCH',
-        body: { mode, experienced },
-      }),
-      invalidatesTags: (_result, _error, { speechId }) => [{ type: 'VoicePreference', id: speechId }],
-    }),
-    getVoiceCommentaryPreference: builder.query<VoiceCommentaryPreferenceResponse, { speechId: number }>({
-      query: ({ speechId }) => `/api/me/preferences/voice-commentary/${speechId}`,
-      providesTags: (_result, _error, { speechId }) => [{ type: 'VoicePreference', id: speechId }],
-    }),
-
     // userId scopes the cache, while the session determines server authorization.
     getCommentaryPlaybackPreference: builder.query<
       CommentaryPlaybackPreference,
@@ -245,8 +227,6 @@ export const {
   useRetryVoiceTranscriptMutation,
   useRestoreVoiceAnnotationMutation,
   useRestorePointAnnotationMutation,
-  useUpdateVoiceCommentaryPreferenceMutation,
-  useGetVoiceCommentaryPreferenceQuery,
   useUpdateAnnotationMutation,
   useDeleteAnnotationMutation,
   useClearAnnotationsMutation,

@@ -38,7 +38,7 @@ parameters:
     #     per-call-site guard — this alone cleared 13 of the 20 affected
     #     files with zero controller/service changes. Relations that are
     #     genuinely nullable at the schema level (`reviewer`, `invitedBy`,
-    #     `revokedBy`, `supersedes`) were deliberately left alone.
+    #     `supersedes`) were deliberately left alone.
     #
     # Fixing those two cleared the model-docblock fix's own ripple of
     # now-dead nullsafe/strict-null-comparison checks elsewhere

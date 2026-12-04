@@ -1,7 +1,7 @@
 import { authSessionActions, authSessionSignals } from './authSession'
 
 /** Cross-tab change signal. It carries only a random nonce, never identity, drafts or credentials. */
-export const AUTH_CHANGE_CHANNEL = 'isl-auth-session'
+const AUTH_CHANGE_CHANNEL = 'isl-auth-session'
 export const AUTH_CHANGE_STORAGE_KEY = 'isl.auth.change'
 
 function nonce(): string {

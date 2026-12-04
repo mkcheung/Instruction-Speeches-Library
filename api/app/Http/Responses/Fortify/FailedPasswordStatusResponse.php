@@ -4,8 +4,14 @@ namespace App\Http\Responses\Fortify;
 
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse as FailedPasswordResetLinkRequestResponseContract;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
 
-class FailedPasswordResetLinkRequestResponse implements FailedPasswordResetLinkRequestResponseContract
+/**
+ * Failure response for both password-broker flows — forgot-password and
+ * reset-password. Fortify resolves each contract with `['status' => $status]`,
+ * the broker's translation key.
+ */
+class FailedPasswordStatusResponse implements FailedPasswordResetLinkRequestResponseContract, FailedPasswordResetResponseContract
 {
     public function __construct(protected string $status) {}
 

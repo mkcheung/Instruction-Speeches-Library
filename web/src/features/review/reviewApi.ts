@@ -11,7 +11,6 @@ import type {
   ReviewSections,
   RevokeReviewPayload,
   RosterReview,
-  SpeechReviewListResponse,
 } from '@/features/review/types'
 
 /**
@@ -42,23 +41,12 @@ export const reviewApi = createApi({
             ]
           : ['Review'],
     }),
-    /** Owner-only — feeds the speaker's track selector. */
-    listSpeechReviews: builder.query<Review[], number>({
-      query: (speechId) => `/api/speeches/${speechId}/reviews`,
-      transformResponse: (response: SpeechReviewListResponse) => response.reviews,
-      providesTags: (result) =>
-        result
-          ? [...result.map((r) => ({ type: 'Review' as const, id: r.id })), 'Review']
-          : ['Review'],
-    }),
     /** IMPLEMENTATION-PLANS.md §7.2.3 — owner-only, same 404-never-403
-     * non-owner treatment as `listSpeechReviews`, but with NO status
-     * filter: every review row for the speech, including revoked/
-     * declined/abandoned, is what powers `ReviewerRoster`'s four groups.
-     * Deliberately a separate endpoint/cache-key rather than a query
-     * param on `listSpeechReviews` — see the plan's §7.2.3 for why that
-     * would make the access-granting-only guarantee a convention instead
-     * of a structural one. */
+     * non-owner treatment as `GET /api/speeches/{id}/reviews`, but with NO
+     * status filter: every review row for the speech, including revoked/
+     * declined/abandoned, is what powers `ReviewerRoster`'s four groups and
+     * (filtered client-side to access-granting, non-revoked rows) the
+     * owner's commentary track selector in `useCommentaryTrack`. */
     listReviewRoster: builder.query<RosterReview[], number>({
       query: (speechId) => `/api/speeches/${speechId}/review-roster`,
       transformResponse: (response: ReviewRosterResponse) => response.reviews,
@@ -154,9 +142,9 @@ export const reviewApi = createApi({
      * their own reach to the speech the way a reviewer withdrawing from
      * their own review does, and there is no cross-slice `Speech`
      * invalidation to thread it through for. The broad `'Review'` tag
-     * this already invalidates covers `listReviewRoster` and
-     * `listSpeechReviews` (both `providesTags` it), so the roster row and
-     * the owner's commentary-track selector both refetch for free. */
+     * this already invalidates covers `listReviewRoster` (which
+     * `providesTags` it), so the roster row and the owner's
+     * commentary-track selector both refetch for free. */
     revokeReview: builder.mutation<Review, { id: number; body?: RevokeReviewPayload }>({
       query: ({ id, body }) => ({ url: `/api/reviews/${id}/revoke`, method: 'POST', body }),
       transformResponse: (response: { review: Review }) => response.review,
@@ -222,7 +210,6 @@ export const reviewApi = createApi({
 
 export const {
   useListMyReviewsQuery,
-  useListSpeechReviewsQuery,
   useListReviewRosterQuery,
   useSearchReviewersQuery,
   useInviteReviewerMutation,

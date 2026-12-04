@@ -7,11 +7,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StepTwoRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Both fields are individually skippable (§6.5) — `sometimes` +
      * `nullable` rather than `required`.

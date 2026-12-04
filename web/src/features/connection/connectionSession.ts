@@ -8,7 +8,7 @@ import { getErrorStatus } from '@/lib/errorStatus'
 import { hasRole } from '@/lib/roles'
 
 export interface ConnectionViewer { id: string; username: string }
-export interface ConnectionSessionState {
+interface ConnectionSessionState {
   generation: number
   status: 'unresolved' | 'loading' | 'ready' | 'anonymous' | 'error'
   viewer: ConnectionViewer | null

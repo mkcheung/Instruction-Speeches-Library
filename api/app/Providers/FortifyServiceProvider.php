@@ -35,10 +35,10 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->singleton(FortifyContracts\LoginResponse::class, FortifyResponses\LoginResponse::class);
         $this->app->singleton(FortifyContracts\RegisterResponse::class, FortifyResponses\RegisterResponse::class);
         $this->app->singleton(FortifyContracts\LogoutResponse::class, FortifyResponses\LogoutResponse::class);
-        $this->app->bind(FortifyContracts\SuccessfulPasswordResetLinkRequestResponse::class, FortifyResponses\SuccessfulPasswordResetLinkRequestResponse::class);
-        $this->app->bind(FortifyContracts\FailedPasswordResetLinkRequestResponse::class, FortifyResponses\FailedPasswordResetLinkRequestResponse::class);
-        $this->app->bind(FortifyContracts\PasswordResetResponse::class, FortifyResponses\PasswordResetResponse::class);
-        $this->app->bind(FortifyContracts\FailedPasswordResetResponse::class, FortifyResponses\FailedPasswordResetResponse::class);
+        $this->app->bind(FortifyContracts\SuccessfulPasswordResetLinkRequestResponse::class, FortifyResponses\PasswordStatusResponse::class);
+        $this->app->bind(FortifyContracts\FailedPasswordResetLinkRequestResponse::class, FortifyResponses\FailedPasswordStatusResponse::class);
+        $this->app->bind(FortifyContracts\PasswordResetResponse::class, FortifyResponses\PasswordStatusResponse::class);
+        $this->app->bind(FortifyContracts\FailedPasswordResetResponse::class, FortifyResponses\FailedPasswordStatusResponse::class);
         $this->app->singleton(FortifyContracts\VerifyEmailResponse::class, FortifyResponses\VerifyEmailResponse::class);
         $this->app->singleton(FortifyContracts\EmailVerificationNotificationSentResponse::class, FortifyResponses\EmailVerificationNotificationSentResponse::class);
         $this->app->singleton(FortifyContracts\PasswordUpdateResponse::class, FortifyResponses\PasswordUpdateResponse::class);

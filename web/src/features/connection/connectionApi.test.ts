@@ -74,13 +74,12 @@ describe('Friends wire contracts and cache partitioning', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
-  it.each(['sendConnectionRequest', 'acceptConnection', 'declineConnection', 'blockConnection', 'unblockConnection'] as const)('%s sends its existing contract and refreshes every Friends/legacy projection', async (endpoint) => {
+  it.each(['sendConnectionRequest', 'acceptConnection', 'declineConnection', 'blockConnection'] as const)('%s sends its existing contract and refreshes every Friends/legacy projection', async (endpoint) => {
     const reads = new Map<string, number>(); let mutation: Request | undefined
     vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
       const url = new URL(request.url)
       if (request.method === 'POST') { mutation = request.clone(); return json({ connection }) }
       reads.set(url.pathname + url.search, (reads.get(url.pathname + url.search) ?? 0) + 1)
-      if (url.pathname === '/api/connections') return json({ connections: [], meta: { next_cursor: null } })
       if (url.pathname.endsWith('/timeline')) return json({ timeline: [], meta: { next_cursor: null, tab: 'left', profile_username: 'alice' } })
       return json(url.pathname.includes('/relationship/') ? relationship : url.pathname.endsWith('/find') ? { people: [], meta: { next_cursor: null } } : friends)
     }))
@@ -90,8 +89,6 @@ describe('Friends wire contracts and cache partitioning', () => {
       store.dispatch(connectionApi.endpoints.getFriends.initiate({ viewerId: '1', view: 'incoming' })),
       store.dispatch(connectionApi.endpoints.findFriends.initiate({ viewerId: '1', search: 'Alice' })),
       store.dispatch(connectionApi.endpoints.getFriendRelationship.initiate({ viewerId: '1', targetId: 8 })),
-      store.dispatch(connectionApi.endpoints.getConnectionsRail.initiate()),
-      store.dispatch(connectionApi.endpoints.getPendingConnectionRequests.initiate()),
       store.dispatch(connectionApi.endpoints.getProfileTimeline.initiate({ username: 'alice', tab: 'left' })),
     ]
     await Promise.all(subscriptions)
@@ -103,7 +100,7 @@ describe('Friends wire contracts and cache partitioning', () => {
     expect(new URL(mutation!.url).pathname).toBe(endpoint === 'sendConnectionRequest' ? '/api/connections' : `/api/connections/12/${endpoint.replace('Connection', '')}`)
     if (endpoint === 'sendConnectionRequest') expect(await mutation!.json()).toEqual({ user_id: 8, note: 'Hello' })
     else expect(await mutation!.text()).toBe('')
-    await waitFor(() => expect([...reads.values()]).toEqual(Array(8).fill(2)))
+    await waitFor(() => expect([...reads.values()]).toEqual(Array(6).fill(2)))
     subscriptions.forEach((subscription) => subscription.unsubscribe())
   })
 

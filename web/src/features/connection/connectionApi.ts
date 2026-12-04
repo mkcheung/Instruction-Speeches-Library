@@ -10,7 +10,6 @@ import type {
   FindFriendsQueryArgs,
   FindFriendsResponse,
   FriendRelationshipResponse,
-  ConnectionsRailResponse,
   ProfileTimelineResponse,
   ProfileTimelineTab,
   SendConnectionRequestPayload,
@@ -46,9 +45,6 @@ function normalizedFriendsArgs<T extends { search?: string; cursor?: string | nu
  *   POST /api/connections/{id}/accept
  *   POST /api/connections/{id}/decline
  *   POST /api/connections/{id}/block
- *   POST /api/connections/{id}/unblock
- *   GET  /api/connections                            — the caller's own
- *                                                      accepted-only rail
  *   GET  /api/u/{username}/timeline?tab=left|received&cursor=...
  */
 export const connectionApi = createApi({
@@ -91,27 +87,6 @@ export const connectionApi = createApi({
       query: ({ targetId }) => `/api/friends/relationship/${encodeURIComponent(targetId)}`,
       providesTags: ['FriendRelationship'],
     }),
-    getConnectionsRail: builder.query<ConnectionsRailResponse, void>({
-      query: () => '/api/connections',
-      providesTags: (result) =>
-        result
-          ? [...result.connections.map((c) => ({ type: 'ConnectionsRail' as const, id: c.id })), 'ConnectionsRail']
-          : ['ConnectionsRail'],
-    }),
-
-    /** `?state=pending` — incoming requests only, added after the STEP-13
-     * reconciliation audit found nothing surfaced the id `accept`/
-     * `decline` need. Its own tag (not `ConnectionsRail`) so accepting a
-     * request only invalidates the pending list, not the whole rail
-     * query — the mutations below invalidate both. */
-    getPendingConnectionRequests: builder.query<ConnectionsRailResponse, void>({
-      query: () => '/api/connections?state=pending',
-      providesTags: (result) =>
-        result
-          ? [...result.connections.map((c) => ({ type: 'PendingConnections' as const, id: c.id })), 'PendingConnections']
-          : ['PendingConnections'],
-    }),
-
     getProfileTimeline: builder.query<
       ProfileTimelineResponse,
       { username: string; tab: ProfileTimelineTab; cursor?: string | null }
@@ -149,19 +124,6 @@ export const connectionApi = createApi({
       transformResponse: unwrapConnection,
       invalidatesTags: CONNECTION_TAGS,
     }),
-
-    /** §7 acceptance: unblocking must land on `declined`, never `accepted`
-     * — enforced server-side; this mutation just relays the result.
-     * ⚠️ Currently unreachable from any UI in this build — `GET
-     * /api/connections` only returns `state = 'accepted'` rows, so a
-     * blocked connection's id is never available client-side once it
-     * disappears from the rail. Exported ready for a future "manage
-     * blocked connections" surface once the backend exposes one. */
-    unblockConnection: builder.mutation<Connection, number>({
-      query: (id) => ({ url: `/api/connections/${id}/unblock`, method: 'POST' }),
-      transformResponse: unwrapConnection,
-      invalidatesTags: CONNECTION_TAGS,
-    }),
   }),
 })
 
@@ -170,12 +132,9 @@ export const {
   useGetFriendSampleQuery,
   useFindFriendsQuery,
   useGetFriendRelationshipQuery,
-  useGetConnectionsRailQuery,
-  useGetPendingConnectionRequestsQuery,
   useGetProfileTimelineQuery,
   useSendConnectionRequestMutation,
   useAcceptConnectionMutation,
   useDeclineConnectionMutation,
   useBlockConnectionMutation,
-  useUnblockConnectionMutation,
 } = connectionApi
