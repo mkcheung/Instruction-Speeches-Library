@@ -69,7 +69,7 @@ export function consumeReturnPath(): string | null {
   }
 }
 
-export type RouteClass = 'guest' | 'public' | 'private'
+type RouteClass = 'guest' | 'public' | 'private'
 
 const EXACT_PUBLIC_ROUTES = ['/', '/verify']
 // React Router matches these segments case-insensitively; keep the boundary after "friends".

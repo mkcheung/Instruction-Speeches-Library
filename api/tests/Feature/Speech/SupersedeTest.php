@@ -104,8 +104,9 @@ it('counts a soft-deleted successor as still occupying the slot', function () {
 
     // `uq_speeches_successor` has no `WHERE deleted_at IS NULL` clause (the
     // annotations index does), so the tombstone still holds the slot even
-    // though `supersededBy()` reports null. Without withTrashed() here the
-    // service waved this through into a unique-index violation.
+    // though a default-scoped `supersedes_id` lookup finds nothing. Without
+    // withTrashed() here the service waved this through into a unique-index
+    // violation.
     expect(fn () => app(SpeechService::class)->create($user, [
         'title' => 'Attempt 3',
         'supersedes_id' => $earlier->id,

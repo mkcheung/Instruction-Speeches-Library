@@ -148,7 +148,7 @@ export function notebookResponse(url: URL, method: string, options: NotebookFixt
     '/api/privacy/exports', '/api/coach-applications/me', '/api/speeches/9', '/api/speeches/9/assets/90/playback-url',
     '/api/speeches/9/captions', '/api/speeches/9/transcript', '/api/speeches/9/reviews', '/api/speeches/9/review-roster',
     '/api/speeches/9/annotations', '/api/speeches/9/annotations/notebook-voice/voice-playback-url', '/api/speeches/9/essay', '/api/me/preferences/commentary-playback/9',
-    '/api/me/preferences/voice-commentary/9', ...(options.reviewerOverlay ? ['/api/reviews'] : [])]
+    ...(options.reviewerOverlay ? ['/api/reviews'] : [])]
   const toolsAudioPath = options.notebookTools && notebookToolsAudioIds.some((id) => path === `/api/speeches/9/annotations/${id}/voice-playback-url`)
   if (!handled.includes(path) && !toolsAudioPath) return undefined
   if (options.mode === 'error') return { status: 500, body: { message: 'Presentation fixture failure.' } }
@@ -195,7 +195,6 @@ export function notebookResponse(url: URL, method: string, options: NotebookFixt
     case '/api/speeches/9/essay': return { body: { essay: { essay_html: '<p>A clear opening.</p>', essay_text: 'A clear opening.', essay_words: 4,
       essay_published_at: null, essay_updated_at: notebookDate, essay_lock_version: 0 } } }
     case '/api/me/preferences/commentary-playback/9': return { body: { commentary_playback: { speech_id: 9, mode: options.playbackMode ?? 'all', source: 'saved' } } }
-    case '/api/me/preferences/voice-commentary/9': return { body: { voice_commentary: { speech_id: 9, mode: 'auto', experienced: true } } }
   }
 }
 export async function notebookMediaResponse(route: import('@playwright/test').Route, options: NotebookFixtureOptions) {

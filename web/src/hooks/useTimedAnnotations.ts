@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { computeActive, normalize, timingSignature, type CueSpec } from '@/lib/engine'
 
-export type AnnotationDriver = 'texttrack' | 'rvfc' | 'timeupdate'
+type AnnotationDriver = 'texttrack' | 'rvfc' | 'timeupdate'
 
-export interface UseTimedAnnotationsOptions {
+interface UseTimedAnnotationsOptions {
   /**
    * Defaults to `rvfc` per SPIKE-RESULTS.md, measured against a real
    * H.264/AAC MP4 in `/__spikes`'s `CueTimingPanel` (STEP-00): `rvfc`

@@ -11,7 +11,7 @@ import type { DataExport, ExportKind } from '@/features/privacy/types'
 import { extractServerErrorMessage } from '@/lib/applyServerErrors'
 
 /** Backend signs the URL for 600s; show it for at most 540s from client request start. */
-export const LINK_DISPLAY_WINDOW_MS = 540_000
+const LINK_DISPLAY_WINDOW_MS = 540_000
 
 /**
  * STEP-11-FROZEN-CONTRACT.md §7/§10: one section per export `kind` —

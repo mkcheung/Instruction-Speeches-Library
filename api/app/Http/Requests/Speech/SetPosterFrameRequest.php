@@ -13,11 +13,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class SetPosterFrameRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * @return array<string, mixed>
      */

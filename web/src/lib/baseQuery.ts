@@ -22,7 +22,7 @@ import {
  * - `control` login/register/logout: change the cookie; never fenced.
  * - `public`  forgot/reset password and other anonymous-safe requests.
  */
-export interface SessionOptions { session?: 'probe' | 'control' | 'public' }
+interface SessionOptions { session?: 'probe' | 'control' | 'public' }
 
 function isStateChanging(args: string | FetchArgs): boolean {
   if (typeof args === 'string') return false

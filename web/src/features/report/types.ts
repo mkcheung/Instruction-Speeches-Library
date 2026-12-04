@@ -9,7 +9,7 @@ export type ReportableType = 'speech' | 'review'
  * 422s on anything else. */
 export type ReportReason = 'harassment' | 'inappropriate_content' | 'impersonation' | 'spam' | 'other'
 
-export type ReportState = 'open' | 'actioned' | 'dismissed'
+type ReportState = 'open' | 'actioned' | 'dismissed'
 
 /** `App\Http\Resources\ReportResource` (name inferred — not spelled out by
  * the frozen contract beyond "response `{ report: ReportResource }`"; the

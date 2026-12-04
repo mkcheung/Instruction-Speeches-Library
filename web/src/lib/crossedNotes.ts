@@ -4,7 +4,7 @@ export const PLAYHEAD_TOLERANCE_SECONDS = 0.001
 /** How far the playhead may sit from an armed note and still count as "on" it. */
 export const CUE_TOLERANCE_SECONDS = 0.05
 
-export interface VoiceNoteTiming {
+interface VoiceNoteTiming {
   id: string
   start_seconds: number
 }

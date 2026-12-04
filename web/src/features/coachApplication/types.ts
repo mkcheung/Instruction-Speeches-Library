@@ -28,7 +28,7 @@ export type CoachApplicationStatus =
  * section: "queued, not synchronous on upload"). `pending_scan` is the
  * state a just-uploaded document sits in until the queued ClamAV job
  * finishes. */
-export type ApplicationDocumentStatus = 'pending_scan' | 'clean' | 'infected'
+type ApplicationDocumentStatus = 'pending_scan' | 'clean' | 'infected'
 
 export interface ApplicationDocument {
   id: number

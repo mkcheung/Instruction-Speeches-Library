@@ -25,7 +25,7 @@ export type AutosaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'conflict' |
  * the two hooks are otherwise fully independent). */
 const HTML_DEBOUNCE_MS = 750
 
-export interface UseEssayEditorOptions {
+interface UseEssayEditorOptions {
   speechId: number
   reviewId: number
   /** The essay always exists once the review row does (nullable columns,
@@ -39,7 +39,7 @@ export interface UseEssayEditorOptions {
   onSilentAdopt?: (essay: Essay) => void
 }
 
-export interface UseEssayEditorResult {
+interface UseEssayEditorResult {
   html: string
   autosaveState: AutosaveState
   /** The OTHER side's current essay, only set while a dirty-editor

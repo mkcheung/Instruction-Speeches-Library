@@ -17,7 +17,7 @@ const OUTPUT_SIZE = 512
 const MIN_ZOOM = 1
 const MAX_ZOOM = 3
 
-export interface AvatarCropperProps {
+interface AvatarCropperProps {
   file: File
   onCancel: () => void
   onCropped: (blob: Blob) => void

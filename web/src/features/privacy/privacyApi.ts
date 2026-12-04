@@ -19,7 +19,7 @@ import type { DataExport, DeleteAccountPayload, RequestExportPayload } from '@/f
 /** Internal descriptor: the backend `{url}` plus the monotonic client time at
  * which the request started, so the UI can bound how long it shows the link
  * (the signature lives 600s server-side; ExportSection shows it for 540s). */
-export interface ExportDownloadLink {
+interface ExportDownloadLink {
   url: string
   requestStartedAtMonotonicMs: number
   /** Position in the module-wide request-start order; unlike a clock it cannot tie, so

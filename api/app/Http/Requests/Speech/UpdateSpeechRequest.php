@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * IMPLEMENTATION-PLANS.md §7.5.6: `PATCH /speeches/{speech}`. Modeled on
- * CreateSpeechRequest in this same directory — `authorize(): true` (the
+ * CreateSpeechRequest in this same directory — no `authorize()` override (the
  * real authorization is the `speech.update` Gate check in
  * SpeechController::update, not this request), rules as a plain array.
  *
@@ -29,11 +29,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateSpeechRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * @return array<string, mixed>
      */

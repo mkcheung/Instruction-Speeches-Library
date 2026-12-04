@@ -5,7 +5,7 @@
  * unconverted, same convention as every other `features/*Api.ts` type file.
  */
 export type ExportKind = 'account' | 'reviewer_annotations'
-export type ExportStatus = 'processing' | 'ready' | 'failed'
+type ExportStatus = 'processing' | 'ready' | 'failed'
 
 /**
  * `App\Http\Resources\DataExportResource` (name inferred, same caveat as

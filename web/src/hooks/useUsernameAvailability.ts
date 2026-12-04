@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLazyCheckUsernameAvailabilityQuery } from '@/features/profile/profileApi'
 import { usernameSchema } from '@/lib/validation'
 
-export type UsernameAvailabilityState =
+type UsernameAvailabilityState =
   | { status: 'idle' }
   | { status: 'checking' }
   | { status: 'available' }

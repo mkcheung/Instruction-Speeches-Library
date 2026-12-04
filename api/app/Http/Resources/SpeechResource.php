@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
 /**
- * `supersedes`/`superseded_by` are deliberately just `{id, ulid, title}` —
+ * `supersedes` is deliberately just `{id, ulid, title}` —
  * enough for the "v2 of {title}" badge (STEP-03-upload-and-watch.md) —
  * never the full chain (§6.11's arc view is a separate, later endpoint) and
  * never bypassing `Speech::scopeVisibleTo`-style access checks once those

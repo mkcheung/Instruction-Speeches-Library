@@ -12,7 +12,7 @@ import {
 
 /** Retained for the caption/essay editors, whose own autosave contract is unchanged. */
 export type AutosaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'conflict' | 'offline'
-export type AnnotationSaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'conflict' | 'error' | 'uncertain'
+type AnnotationSaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'conflict' | 'error' | 'uncertain'
 
 export interface UseAnnotationEditorOptions {
   speechId: number

@@ -15,9 +15,9 @@ export const usernameSchema = z
     'Lowercase letters, numbers, "_", "." or "-" only; must start and end with a letter or number.',
   )
 
-export const emailSchema = z.email('Enter a valid email.').min(1, 'Email is required.')
+const emailSchema = z.email('Enter a valid email.').min(1, 'Email is required.')
 
-export const passwordSchema = z.string().min(8, 'Password must be at least 8 characters.')
+const passwordSchema = z.string().min(8, 'Password must be at least 8 characters.')
 
 /**
  * Registration collects only email + password (`CreateNewUser`) — names

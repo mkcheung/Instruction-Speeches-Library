@@ -58,12 +58,6 @@ export interface ReviewSections {
   revoked?: Review[]
 }
 
-/** `GET /api/speeches/{speech}/reviews` — owner-only track-selector data;
- * pre-filtered server-side to access-granting, non-revoked reviews only. */
-export interface SpeechReviewListResponse {
-  reviews: Review[]
-}
-
 /** `App\Http\Resources\ReviewerDirectoryResource`. §6.3: with no open
  * reviewer pool, this directory is the only discovery mechanism.
  * `credential` is whatever role name the account holds (`getRoleNames()->

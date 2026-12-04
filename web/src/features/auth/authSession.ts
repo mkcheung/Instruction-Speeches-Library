@@ -15,7 +15,7 @@ import type { CurrentUser } from './types'
  * from Friends eligibility: admins and users without usernames are valid
  * identities here.
  */
-export type AuthSessionStatus =
+type AuthSessionStatus =
   | 'unresolved' // no accepted probe yet
   | 'accepted' // the bound identity is proven current
   | 'quarantined' // proof withdrawn; a fresh probe will decide
@@ -191,7 +191,7 @@ export function isAcceptedViewer(session: AuthSessionState, user: Pick<CurrentUs
   return !!user && session.status === 'accepted' && !session.hidden && String(session.viewer?.id) === String(user.id)
 }
 
-export interface AuthProof { generation: number; viewerId: string | null }
+interface AuthProof { generation: number; viewerId: string | null }
 
 /** Captured at private-request start; checked before transport, after CSRF awaits, before a 419 replay and on completion. */
 export function captureProof(session: AuthSessionState): AuthProof {

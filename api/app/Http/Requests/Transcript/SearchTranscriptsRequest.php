@@ -12,11 +12,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class SearchTranscriptsRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         $query = $this->input('q');

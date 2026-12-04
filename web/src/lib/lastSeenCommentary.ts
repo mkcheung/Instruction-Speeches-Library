@@ -1,8 +1,8 @@
 /**
  * IMPLEMENTATION-PLANS.md §7.4: "new since you last looked" for the
- * speaker's commentary chips — no backend needed, mirrors
- * `annotationDraftStorage.ts`'s try/catch-around-every-call shape (private
- * mode, quota, disabled storage must never throw into render).
+ * speaker's commentary chips — no backend needed. Every storage call is
+ * wrapped in try/catch (private mode, quota, disabled storage must never
+ * throw into render).
  *
  * Keyed on `(speechId, reviewId)`, storing the `last_published_at` value
  * that was current the last time the speaker viewed that track — not a

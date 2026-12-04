@@ -12,11 +12,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class CreateCoachApplicationRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * @return array<string, mixed>
      */

@@ -6,13 +6,13 @@ export const VOICE_RECORDING_MIME_PREFERENCES = [
   'audio/mp4',
 ] as const
 
-export interface RecorderCallbacks {
+interface RecorderCallbacks {
   onDataAvailable: (event: BlobEvent) => void
   onStop: () => void
   onError: (event: Event) => void
 }
 
-export interface StartedMediaRecorder {
+interface StartedMediaRecorder {
   recorder: MediaRecorder
   mimeType: string
 }

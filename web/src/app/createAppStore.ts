@@ -24,7 +24,7 @@ export const privateApis = [
   captionApi, transcriptApi, reportApi, privacyApi, coachApplicationApi, connectionApi,
 ] as const
 
-export interface CreateAppStoreOptions {
+interface CreateAppStoreOptions {
   /** Seed an accepted identity (test fixtures; see `acceptedAuthSessionState`). */
   authSession?: AuthSessionState
   /** Unit tests do not need frame-batched notifications (see renderWithProviders). */

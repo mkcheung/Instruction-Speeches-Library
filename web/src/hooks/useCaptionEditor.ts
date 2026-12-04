@@ -10,7 +10,7 @@ import { parseVtt, serializeVtt, type CaptionCue } from '@/lib/vtt'
  * string, rendered as-is near the editor. No `'conflict'` state: §4 of the
  * frozen contract is explicit that captions have no optimistic-locking
  * scheme, so there's nothing to conflict with. */
-export type CaptionAutosaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'offline'
+type CaptionAutosaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'offline'
 
 /**
  * STEP-09-VERIFICATION-PLAN.md §4.1 "Projection convergence token": distinct
@@ -20,7 +20,7 @@ export type CaptionAutosaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'offl
  * covers both "never edited" and "edit saved, no revision to converge on"
  * (the `revision: null` case, §4.1's own "null when unavailable").
  */
-export type TranscriptSyncState = 'idle' | 'polling' | 'synced' | 'timeout'
+type TranscriptSyncState = 'idle' | 'polling' | 'synced' | 'timeout'
 
 /** Matches `useCaptionsJob.ts`'s polling magnitude in spirit, not value:
  * that hook waits out a real Whisper run (minutes), so it polls every 4s.

@@ -7,9 +7,9 @@ import {
 
 type VoiceIdentity = { id: string; assetId: number }
 const identityOf = (note: PlayableVoiceNote): VoiceIdentity => ({ id: note.id, assetId: note.voice.asset_id })
-export type VoicePlaybackState = 'idle' | 'hinting' | 'loading' | 'playing' | 'paused'
-export type VoicePlaybackSource = 'crossing' | 'list'
-export interface VoicePlaybackSnapshot {
+type VoicePlaybackState = 'idle' | 'hinting' | 'loading' | 'playing' | 'paused'
+type VoicePlaybackSource = 'crossing' | 'list'
+interface VoicePlaybackSnapshot {
   state: VoicePlaybackState
   current: Annotation | null
   hint: Annotation | null

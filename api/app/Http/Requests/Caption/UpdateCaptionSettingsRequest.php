@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * `PATCH /speeches/{speech}/caption-settings` — the missing surface for
  * toggling `speeches.captions_enabled` (STEP-09 shipped the column and the
- * defensive reads of it, but no write path). `authorize()` stays `true`,
+ * defensive reads of it, but no write path). No `authorize()` override (defaults to allow),
  * same convention as `UpdateCaptionsRequest`/`UpdateEssayRequest` — the
  * real authorization call is `SpeechPolicy::updateCaptions` (`caption.
  * update`), made explicitly in the controller against the resolved
@@ -16,11 +16,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateCaptionSettingsRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * @return array<string, mixed>
      */

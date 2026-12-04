@@ -324,14 +324,6 @@ describe('SpeechWatch access states', () => {
   function stubSpeechFetch(speechResponse: () => Response) {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = input instanceof Request ? input.url : input.toString()
-      // Order matters: the voice-commentary preference route is nested
-      // UNDER /api/me, so a loose `includes('/api/me')` match swallows it
-      // and hands the hook a `{user}` payload, which it then dereferences
-      // as `.voice_commentary.speech_id` and crashes on. Match the specific
-      // route first and the identity route exactly.
-      if (url.includes('/preferences/voice-commentary/')) {
-        return json({ voice_commentary: { speech_id: 17, mode: 'play', experienced: true } })
-      }
       if (url.endsWith('/api/me')) return json(me)
       if (url.includes('/api/speeches/')) return speechResponse()
       if (url.includes('/sanctum/csrf-cookie')) return new Response(null, { status: 204 })

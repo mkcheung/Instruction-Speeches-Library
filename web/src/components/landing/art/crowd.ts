@@ -11,7 +11,7 @@
  */
 
 /** A crowd symbol's id in `SceneDefs`, without the `land-art-` prefix. */
-export type CrowdSymbol =
+type CrowdSymbol =
   | 'crowd-a'
   | 'crowd-b'
   | 'crowd-c'
@@ -25,7 +25,7 @@ export type CrowdSymbol =
   | 'arm1'
 
 /** Which `.land-art-p<n>` hair/skin/shirt palette (art.css) the symbol is drawn in. */
-export type Palette = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+type Palette = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 
 export type CrowdEntry = readonly [symbol: CrowdSymbol, palette: Palette, x: number, y: number, rotate: number, scale: number]
 

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { computeActive, normalize, type CueSpec } from '@/lib/engine'
 
-export type DriverName = 'texttrack' | 'rvfc' | 'timeupdate'
+type DriverName = 'texttrack' | 'rvfc' | 'timeupdate'
 
-export interface LatencyRow {
+interface LatencyRow {
   driver: DriverName
   cueId: string
   /**

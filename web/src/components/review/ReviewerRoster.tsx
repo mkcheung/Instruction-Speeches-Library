@@ -8,10 +8,10 @@ import { formatTimestamp } from '@/lib/time'
 
 /**
  * IMPLEMENTATION-PLANS.md §7.2.4's four groups, read from the new
- * owner-only `review-roster` endpoint (`listReviewRoster` — unlike
- * `listSpeechReviews`, which the commentary track selector uses, this one
- * is NOT status-filtered: every row for the speech, including revoked/
- * declined/abandoned, since the speaker needs to see all of it). Mounted
+ * owner-only `review-roster` endpoint (`listReviewRoster`, which is NOT
+ * status-filtered: every row for the speech, including revoked/declined/
+ * abandoned, since the speaker needs to see all of it; the commentary track
+ * selector reads the same query and filters client-side). Mounted
  * above `InviteReviewerPanel` in `SpeechWatch`'s "Reviewers" tab.
  *
  * Revocation is orthogonal to status (§7.2.4: "there is no `revoked`

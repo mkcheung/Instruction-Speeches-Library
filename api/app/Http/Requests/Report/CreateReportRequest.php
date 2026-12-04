@@ -14,11 +14,6 @@ use Illuminate\Validation\Rule;
  */
 class CreateReportRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * @return array<string, mixed>
      */

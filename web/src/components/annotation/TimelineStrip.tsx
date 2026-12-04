@@ -48,7 +48,7 @@ import { Volume2, VolumeX } from 'lucide-react'
 import { TimelineScrubber, type TimelineScrubCapability } from './TimelineScrubber'
 export type { TimelineScrubCapability } from './TimelineScrubber'
 
-export type TimelineMarkerKind = 'text' | 'voice' | 'erased-voice' | 'draft'
+type TimelineMarkerKind = 'text' | 'voice' | 'erased-voice' | 'draft'
 
 export interface TimelineMarkerActivation {
   id: string

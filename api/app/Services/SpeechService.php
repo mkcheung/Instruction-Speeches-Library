@@ -60,7 +60,8 @@ class SpeechService
         // a 500 with no field-level error, where the cross-owner failure
         // just above returns a clean 422. `withTrashed()` because the index
         // does not exclude soft-deleted rows: a tombstoned successor still
-        // occupies the slot even though `supersededBy()` reports null.
+        // occupies the slot even though a default-scoped `supersedes_id`
+        // lookup finds nothing.
         $alreadySuperseded = Speech::withTrashed()
             ->where('supersedes_id', $supersedesId)
             ->exists();

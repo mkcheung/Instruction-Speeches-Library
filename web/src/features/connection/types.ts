@@ -12,12 +12,12 @@ import type { Speech } from '@/features/speech/types'
  * `metric` string rather than raw counts, `direction`→`tab`). The
  * `PublicProfileResource` missing-`id` gap and the missing pending-list
  * endpoint were both found by the STEP-13 reconciliation audit and fixed
- * afterward — `id` now exists on `PublicProfile`, and `GET
- * /api/connections?state=pending` lists incoming requests.
+ * afterward — `id` now exists on `PublicProfile`, and the backend serves `GET
+ * /api/connections?state=pending` (the SPA reads incoming requests via `getFriends` with `view: 'incoming'`).
  */
-export type ConnectionState = 'pending' | 'accepted' | 'declined' | 'blocked'
+type ConnectionState = 'pending' | 'accepted' | 'declined' | 'blocked'
 
-export interface ConnectionPeer {
+interface ConnectionPeer {
   id: number
   username: string
   name: string
@@ -41,15 +41,6 @@ export interface Connection {
   connected_at: string | null
   peer?: ConnectionPeer
   metric?: string
-}
-
-/** `GET /api/connections` (default `?state=accepted`) or `GET
- * /api/connections?state=pending` (incoming requests only — the caller's
- * own self-initiated pending rows are excluded server-side). No
- * `meta.total` — only `next_cursor`. */
-export interface ConnectionsRailResponse {
-  connections: Connection[]
-  meta: { next_cursor: string | null }
 }
 
 /** `POST /api/connections` (`CreateConnectionRequest`) — `user_id` is a
@@ -106,7 +97,7 @@ export interface FindFriendsQueryArgs {
   cursor?: string | null
 }
 
-export type FriendPerson = ConnectionPeer
+type FriendPerson = ConnectionPeer
 
 export interface Friend {
   connection_id: number

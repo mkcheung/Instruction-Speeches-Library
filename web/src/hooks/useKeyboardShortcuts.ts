@@ -93,7 +93,7 @@ export interface KeyboardShortcutAnnotation {
   start_seconds: number
 }
 
-export interface UseKeyboardShortcutsOptions<T extends KeyboardShortcutAnnotation = KeyboardShortcutAnnotation> {
+interface UseKeyboardShortcutsOptions<T extends KeyboardShortcutAnnotation = KeyboardShortcutAnnotation> {
   /** The real `<video>` element — same one `useTimedAnnotations` drives.
    * `null` is a valid, common state (not yet ready / not the owner's
    * player attached yet) and simply makes every action a no-op. */
