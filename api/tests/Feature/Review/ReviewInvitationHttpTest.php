@@ -6,7 +6,6 @@ use App\Models\SpeechAsset;
 use App\Models\User;
 use App\Policies\ReviewPolicy;
 use App\Services\ReviewService;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 
@@ -18,12 +17,9 @@ use Illuminate\Support\Facades\Route;
  */
 it('walks a speech through invite -> reduced metadata -> accept -> full visibility', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('member');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create(['title' => 'My Speech']);
 
     $invite = $this->actingAs($speaker)->postJson("/api/speeches/{$speech->id}/reviews", [
@@ -48,12 +44,8 @@ it('walks a speech through invite -> reduced metadata -> accept -> full visibili
 });
 
 it('refuses a stranger with 404, not 403, and confirms no reviewable-speeches route exists anywhere', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $stranger = User::factory()->create();
-    $stranger->assignRole('member');
+    $speaker = User::factory()->member()->create();
+    $stranger = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     $this->actingAs($stranger)->getJson("/api/speeches/{$speech->id}")->assertNotFound();
@@ -65,12 +57,9 @@ it('refuses a stranger with 404, not 403, and confirms no reviewable-speeches ro
 
 it('refuses an admin accepting an invitation by direct API call', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $speaker = User::factory()->member()->create();
+    $admin = User::factory()->admin()->create();
 
     $review = Review::factory()->create([
         'speech_id' => Speech::factory()->for($speaker)->create()->id,
@@ -84,10 +73,8 @@ it('refuses an admin accepting an invitation by direct API call', function () {
 
 it('refuses to invite any administrative account as a reviewer by direct API call', function (array $roles) {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $administrative = User::factory()->create();
     $administrative->assignRole($roles);
@@ -106,10 +93,7 @@ it('refuses to invite any administrative account as a reviewer by direct API cal
 ]);
 
 it('surfaces self-invitation refusal as a 422 over HTTP (the service throw is the real enforcement, this just confirms it renders correctly)', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     $response = $this->actingAs($speaker)->postJson("/api/speeches/{$speech->id}/reviews", [
@@ -122,18 +106,13 @@ it('surfaces self-invitation refusal as a 422 over HTTP (the service throw is th
 
 it('lets a Member invite two Coaches and one other Member by name, all three accept, and the track selector offers all three', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create(['title' => 'My Speech']);
 
-    $coachOne = User::factory()->create();
-    $coachOne->assignRole('coach');
-    $coachTwo = User::factory()->create();
-    $coachTwo->assignRole('coach');
-    $peerMember = User::factory()->create();
-    $peerMember->assignRole('member');
+    $coachOne = User::factory()->coach()->create();
+    $coachTwo = User::factory()->coach()->create();
+    $peerMember = User::factory()->member()->create();
 
     $reviewers = [$coachOne, $coachTwo, $peerMember];
     $reviewIds = [];
@@ -171,16 +150,12 @@ it('lets a Member invite two Coaches and one other Member by name, all three acc
 
 it('does not let Reviewer A read Reviewer B\'s review or learn that B exists', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
-    $reviewerA = User::factory()->create(['first_name' => 'Ayana']);
-    $reviewerA->assignRole('member');
-    $reviewerB = User::factory()->create(['first_name' => 'Bianca']);
-    $reviewerB->assignRole('coach');
+    $reviewerA = User::factory()->member()->create(['first_name' => 'Ayana']);
+    $reviewerB = User::factory()->coach()->create(['first_name' => 'Bianca']);
 
     $inviteA = $this->actingAs($speaker)->postJson("/api/speeches/{$speech->id}/reviews", [
         'reviewer_id' => $reviewerA->id,
@@ -261,12 +236,9 @@ it('walks every registered route and asserts none expose a reviewable-speeches l
 
 it('lets an admin who somehow holds a review row still be denied acceptance categorically', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $speaker = User::factory()->member()->create();
+    $admin = User::factory()->admin()->create();
 
     $speech = Speech::factory()->for($speaker)->create();
 
@@ -292,12 +264,9 @@ it('lets an admin who somehow holds a review row still be denied acceptance cate
 
 it('accepts a Member reviewer (not just Coaches) through the full HTTP path, proving no hasRole("coach") gate excludes Members', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $peerMember = User::factory()->create();
-    $peerMember->assignRole('member');
+    $speaker = User::factory()->member()->create();
+    $peerMember = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     $invite = $this->actingAs($speaker)->postJson("/api/speeches/{$speech->id}/reviews", [
@@ -323,11 +292,8 @@ it('accepts a Member reviewer (not just Coaches) through the full HTTP path, pro
  * the four-tier read so the distinction cannot silently collapse again.
  */
 it('gives a caller whose review no longer reaches the speech an undifferentiated 403, never naming the revocation', function () {
-    $this->seed(RoleSeeder::class);
-
     $speaker = User::factory()->create();
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     Review::factory()->accepted()->revoked()->create([
@@ -351,11 +317,8 @@ it('gives a caller whose review no longer reaches the speech an undifferentiated
 });
 
 it('keeps the stranger on 404 with its own body, so the privacy tier is pinned by message and not merely by status', function () {
-    $this->seed(RoleSeeder::class);
-
     $speaker = User::factory()->create();
-    $stranger = User::factory()->create();
-    $stranger->assignRole('coach');
+    $stranger = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     $response = $this->actingAs($stranger)->getJson("/api/speeches/{$speech->id}");
@@ -366,11 +329,8 @@ it('keeps the stranger on 404 with its own body, so the privacy tier is pinned b
 });
 
 it('treats declined and abandoned exactly like revoked, so the status code cannot reveal which one applies', function (string $status, ?string $revokedAt, int $expected) {
-    $this->seed(RoleSeeder::class);
-
     $speaker = User::factory()->create();
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     Review::factory()->create([
@@ -400,12 +360,9 @@ it('treats declined and abandoned exactly like revoked, so the status code canno
 
 it('restores access when a revoked reviewer is re-invited, because the tombstone is cleared in place rather than a second row being written', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     // Deliberately driven through the real service, not factories: this is
@@ -432,12 +389,9 @@ it('restores access when a revoked reviewer is re-invited, because the tombstone
 
 it('returns a purged reviewer to stranger status with a 404, since revokeAndPurge deletes the row entirely', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     $reviews = app(ReviewService::class);
@@ -453,11 +407,8 @@ it('returns a purged reviewer to stranger status with a 404, since revokeAndPurg
 });
 
 it('refuses a playback URL with the same undifferentiated 403 once a review stops granting, so a mid-session revoke does not look like a broken player', function () {
-    $this->seed(RoleSeeder::class);
-
     $speaker = User::factory()->create();
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $asset = SpeechAsset::factory()->for($speech)->video()->ready()->create();
 
@@ -472,8 +423,7 @@ it('refuses a playback URL with the same undifferentiated 403 once a review stop
         ->assertForbidden();
 
     // A stranger still gets the 404 — no row, no disclosure.
-    $stranger = User::factory()->create();
-    $stranger->assignRole('coach');
+    $stranger = User::factory()->coach()->create();
     $this->actingAs($stranger)
         ->getJson("/api/speeches/{$speech->id}/assets/{$asset->id}/playback-url")
         ->assertNotFound();

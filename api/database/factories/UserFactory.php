@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Support\Role;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -63,5 +64,35 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    public function member(): static
+    {
+        return $this->withRole(Role::MEMBER);
+    }
+
+    public function coach(): static
+    {
+        return $this->withRole(Role::COACH);
+    }
+
+    public function admin(): static
+    {
+        return $this->withRole(Role::ADMIN);
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->withRole(Role::SUPER_ADMIN);
+    }
+
+    /**
+     * Assigns the role right after the row is written, exactly as a
+     * `create()` followed by `assignRole()` would. The roles themselves come
+     * from the `create_default_roles` migration.
+     */
+    private function withRole(string $role): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->assignRole($role));
     }
 }

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Redis;
  * CI's Pest job (.github/workflows/ci.yml `test`) runs against bare sqlite
  * with no Redis service container — only the docker-compose-backed `e2e`
  * job has a real Valkey instance — so this mocks the `Redis` facade the
- * same way PlaybackAuthorizationTest/PresignEndpointTest mock `Storage`,
+ * same way PlaybackAuthorizationTest/MediaUrlSignerTest mock `Storage`,
  * rather than depending on a live connection.
  */
 it('returns the queue depth reported by Redis', function () {

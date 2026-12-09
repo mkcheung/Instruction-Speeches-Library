@@ -1,21 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { createTestStore, clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { useAnnotationEditor, type UseAnnotationEditorOptions } from '@/hooks/useAnnotationEditor'
 import { discoverAnnotationRecovery } from '@/lib/annotationRecovery'
 import type { Annotation } from '@/features/annotation/types'
+import { jsonResponse as response } from '@/test/fetchStub'
 
 function row(overrides: Partial<Annotation> = {}): Annotation {
   return { id: '9', timing_type: 'range', start_seconds: 12, duration_seconds: 6, kind: 'praise', topic: 'old-topic',
     body: 'existing body', lock_version: 1, client_uuid: 'existing-uuid', voice: null, ...overrides }
 }
-function response(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }) }
 const scope = { userId: '3', speechId: 1, reviewId: 1, rowId: null }
 function setup(overrides: Partial<UseAnnotationEditorOptions> = {}) {
   const store = createTestStore()
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>
+  const wrapper = storeWrapper({ store })
   const video = document.createElement('video')
   vi.spyOn(video, 'pause').mockImplementation(() => {})
   const options: UseAnnotationEditorOptions = { userId: '3', speechId: 1, reviewId: 1, initial: null, videoEl: video,

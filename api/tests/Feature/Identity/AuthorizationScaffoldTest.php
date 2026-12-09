@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
@@ -16,19 +15,13 @@ use Illuminate\Support\Facades\Gate;
  * exist to test against.
  */
 it('lets an admin through on an arbitrary ability not in the fall-through list', function () {
-    $this->seed(RoleSeeder::class);
-
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
 
     expect(Gate::forUser($admin)->allows('some.arbitrary.ability'))->toBeTrue();
 });
 
 it('does not grant an admin a free pass on abilities that must fall through to a real policy', function () {
-    $this->seed(RoleSeeder::class);
-
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
 
     // Gate::before deferring (returning null) means Gate::allows() falls
     // through to the real policy — proving the exclusion actually
@@ -61,10 +54,7 @@ it('does not grant an admin a free pass on abilities that must fall through to a
 });
 
 it('does not grant a non-admin any Gate::before shortcut', function () {
-    $this->seed(RoleSeeder::class);
-
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $member = User::factory()->member()->create();
 
     expect(Gate::forUser($member)->allows('some.arbitrary.ability'))->toBeFalse();
 });

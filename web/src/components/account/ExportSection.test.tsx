@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
 import type { CurrentUser } from '@/features/auth/types'
 import type { DataExport } from '@/features/privacy/types'
 import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { createTestStore, clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf, methodOf } from '@/test/fetchStub'
 import { ExportSection } from '@/components/account/ExportSection'
 import { useExportJob, latestExportOfKind } from '@/hooks/useExportJob'
@@ -31,9 +30,7 @@ const viewer: CurrentUser = {
   storage_bytes_used: 0, quota_bytes: 1, uploads_in_flight: 0,
 }
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore({ viewer })}>{children}</Provider>
-}
+const wrapper = storeWrapper({ viewer })
 
 describe('ExportSection: request -> polling -> ready -> download link', () => {
   beforeEach(() => clearCookies())

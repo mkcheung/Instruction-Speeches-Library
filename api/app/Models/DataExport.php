@@ -31,7 +31,18 @@ class DataExport extends Model
     /** @use HasFactory<DataExportFactory> */
     use HasFactory;
 
-    public const KINDS = ['account', 'reviewer_annotations'];
+    public const KIND_ACCOUNT = 'account';
+
+    public const KIND_REVIEWER_ANNOTATIONS = 'reviewer_annotations';
+
+    public const KINDS = [self::KIND_ACCOUNT, self::KIND_REVIEWER_ANNOTATIONS];
+
+    /** `ck_data_exports_status` values; no STATUSES list yet (CheckListContract::UNOWNED). */
+    public const STATUS_PROCESSING = 'processing';
+
+    public const STATUS_READY = 'ready';
+
+    public const STATUS_FAILED = 'failed';
 
     /**
      * @return BelongsTo<User, $this>

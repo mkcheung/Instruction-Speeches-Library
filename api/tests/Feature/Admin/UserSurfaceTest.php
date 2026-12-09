@@ -14,13 +14,14 @@ use App\Services\RoleAssignmentService;
 use App\Services\UserDeletionService;
 use App\Support\AuditAction;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+
+require_once __DIR__.'/PanelHelpers.php';
 
 /**
  * PLAN-ADMIN-DASHBOARD.md §6.2 — "Users — finish the half-built surface."
@@ -73,7 +74,6 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * which is the only place in this panel where the two genuinely diverge.
  */
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     Filament::setCurrentPanel('admin');
     renderUserSurfaceWithoutIntl();
 });
@@ -133,38 +133,6 @@ function renderUserSurfaceWithoutIntl(): void
     });
 }
 
-function userSurfaceAdmin(): User
-{
-    $admin = User::factory()->create();
-    $admin->assignRole(Role::ADMIN);
-
-    return $admin;
-}
-
-function userSurfaceSuperAdmin(): User
-{
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(Role::SUPER_ADMIN);
-
-    return $superAdmin;
-}
-
-function userSurfaceMember(): User
-{
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
-
-    return $member;
-}
-
-function userSurfaceCoach(): User
-{
-    $coach = User::factory()->create();
-    $coach->assignRole(Role::COACH);
-
-    return $coach;
-}
-
 /**
  * Both `UserDeletionService` and `RoleAssignmentService` guard with
  * `abort_if(...)`, so a denial arrives as Symfony's `HttpException` and the
@@ -204,8 +172,8 @@ function userSurfaceStatus(Closure $callback): ?int
 it('an admin can soft-delete a user, with the reason audited and the user notified', function () {
     Notification::fake();
 
-    $admin = userSurfaceAdmin();
-    $target = userSurfaceMember();
+    $admin = panelAdmin();
+    $target = panelMember();
 
     Livewire::actingAs($admin)
         ->test(ManageUsers::class)
@@ -234,8 +202,8 @@ it('a super_admin can soft-delete a user too (§5.2 capability parity)', functio
     // was denied by it. `user.delete` is in `$mustFallThrough`, so the
     // answer comes from `UserPolicy::delete` — which is `ADMIN_TIER` — and
     // not from the bypass.
-    $superAdmin = userSurfaceSuperAdmin();
-    $target = userSurfaceMember();
+    $superAdmin = panelSuperAdmin();
+    $target = panelMember();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -248,9 +216,9 @@ it('a super_admin can soft-delete a user too (§5.2 capability parity)', functio
 it('a member reaching the softDelete closure is refused by the Gate, not by the route', function () {
     Notification::fake();
 
-    $target = userSurfaceMember();
+    $target = panelMember();
 
-    Livewire::actingAs(userSurfaceMember())
+    Livewire::actingAs(panelMember())
         ->test(ManageUsers::class)
         ->callAction(TestAction::make('softDelete')->table($target), ['reason' => 'I do not like them.']);
 
@@ -265,9 +233,9 @@ it('a coach reaching the softDelete closure is refused as well', function () {
     // in this product (`review.*`, `annotation.*`), so "has some power" is
     // not "has moderation power". `UserPolicy::canModerate` needs
     // `ADMIN_TIER`.
-    $target = userSurfaceMember();
+    $target = panelMember();
 
-    Livewire::actingAs(userSurfaceCoach())
+    Livewire::actingAs(panelCoach())
         ->test(ManageUsers::class)
         ->callAction(TestAction::make('softDelete')->table($target), ['reason' => 'Student stopped replying.']);
 
@@ -280,8 +248,8 @@ it('an admin cannot soft-delete their own account through the panel', function (
     // `canModerate()` passes and ONLY the self-exclusion can be what
     // denies this — the same probe construction `PanelModerationTest` uses
     // for hole 1.
-    userSurfaceAdmin();
-    $admin = userSurfaceAdmin();
+    panelAdmin();
+    $admin = panelAdmin();
 
     Livewire::actingAs($admin)
         ->test(ManageUsers::class)
@@ -296,8 +264,8 @@ it('the last standing admin cannot be soft-deleted', function () {
     // (STEP-12-FROZEN-CONTRACT.md §3). Denied at the Gate here, before
     // `guardedRemoval()`'s own `LastAdministratorException` is reached —
     // both layers exist on purpose, since policies are advisory.
-    $admin = userSurfaceAdmin();
-    $soleOther = userSurfaceAdmin();
+    $admin = panelAdmin();
+    $soleOther = panelAdmin();
     $soleOther->forceFill(['suspended_at' => now()])->save();
 
     Livewire::actingAs($admin)
@@ -318,8 +286,8 @@ it('the last standing admin cannot be soft-deleted', function () {
 });
 
 it('the softDelete button is hidden for an already-deleted user, and restore is shown instead', function () {
-    $admin = userSurfaceAdmin();
-    $target = userSurfaceMember();
+    $admin = panelAdmin();
+    $target = panelMember();
     $target->forceFill(['deleted_at' => now()])->save();
 
     Livewire::actingAs($admin)
@@ -335,8 +303,8 @@ it('the softDelete button is hidden for an already-deleted user, and restore is 
 it('an admin can restore a soft-deleted user, with the reason audited', function () {
     Notification::fake();
 
-    $admin = userSurfaceAdmin();
-    $target = userSurfaceMember();
+    $admin = panelAdmin();
+    $target = panelMember();
     $target->forceFill(['deleted_at' => now()])->save();
 
     Livewire::actingAs($admin)
@@ -363,10 +331,10 @@ it('an admin can restore a soft-deleted user, with the reason audited', function
 });
 
 it('a super_admin can restore too', function () {
-    $target = userSurfaceMember();
+    $target = panelMember();
     $target->forceFill(['deleted_at' => now()])->save();
 
-    Livewire::actingAs(userSurfaceSuperAdmin())
+    Livewire::actingAs(panelSuperAdmin())
         ->test(ManageUsers::class)
         ->callAction(TestAction::make('restore')->table($target), ['reason' => 'Mistaken identity.']);
 
@@ -374,10 +342,10 @@ it('a super_admin can restore too', function () {
 });
 
 it('a member reaching the restore closure is refused by the Gate', function () {
-    $target = userSurfaceMember();
+    $target = panelMember();
     $target->forceFill(['deleted_at' => now()])->save();
 
-    Livewire::actingAs(userSurfaceMember())
+    Livewire::actingAs(panelMember())
         ->test(ManageUsers::class)
         ->callAction(TestAction::make('restore')->table($target), ['reason' => 'Letting my friend back in.']);
 
@@ -396,7 +364,7 @@ it('restore() refuses a self-restore — guard 1, the self-check §6.2 left open
     // check earns its line against the next caller (an artisan command, a
     // queued job), neither of which passes through the session stack or
     // the Gate. 422 matches `suspend()`/`softDelete()`'s own self-checks.
-    $admin = userSurfaceAdmin();
+    $admin = panelAdmin();
     $admin->forceFill(['deleted_at' => now()])->save();
 
     $status = userSurfaceStatus(fn () => app(UserDeletionService::class)->restore($admin, $admin));
@@ -414,8 +382,8 @@ it('restore() does NOT refuse the last admin — guard 2 is a lock, never a rost
     // for the only remaining admin — so the shared guard is the WRONG one
     // here and `guardedAddition()` exists to take the same lock without
     // that throw.
-    $superAdmin = userSurfaceSuperAdmin();
-    $soleAdmin = userSurfaceAdmin();
+    $superAdmin = panelSuperAdmin();
+    $soleAdmin = panelAdmin();
     $soleAdmin->forceFill(['deleted_at' => now()])->save();
 
     // `$soleAdmin` is soft-deleted, so `remainingAdminCountExcluding()`
@@ -440,8 +408,8 @@ it('a soft-deleted sole administrator CAN be restored through the panel', functi
     // `CheckUserIsActive`), so the count is never below 1 on this path.
     // That reasoning is load-bearing for the decision not to widen the
     // Gate, and reasoning is exactly what a test should replace.
-    $admin = userSurfaceAdmin();
-    $deletedAdmin = userSurfaceAdmin();
+    $admin = panelAdmin();
+    $deletedAdmin = panelAdmin();
     $deletedAdmin->forceFill(['deleted_at' => now()])->save();
 
     Livewire::actingAs($admin)
@@ -458,7 +426,7 @@ it('softDeleteMany caps the batch at 25 and is all-or-nothing on the cap', funct
     // §10's "v1 is the non-negotiable list" — but the cap is a public
     // contract (`BULK_DELETE_CAP`) and an untested one was how the method
     // came to be described as guarded.
-    $admin = userSurfaceAdmin();
+    $admin = panelAdmin();
     $targets = User::factory()->count(UserDeletionService::BULK_DELETE_CAP + 1)->create()->values()->all();
 
     expect(fn () => app(UserDeletionService::class)->softDeleteMany($admin, $targets))
@@ -471,7 +439,7 @@ it('softDeleteMany caps the batch at 25 and is all-or-nothing on the cap', funct
 });
 
 it('softDeleteMany soft-deletes every target under the cap', function () {
-    $admin = userSurfaceAdmin();
+    $admin = panelAdmin();
     $targets = User::factory()->count(3)->create()->values()->all();
 
     app(UserDeletionService::class)->softDeleteMany($admin, $targets);
@@ -492,13 +460,13 @@ it('a bulk batch is all-or-nothing on the LAST-ADMIN guard too, not only on the 
     // partial batch suspended people with NO audit row and NO notice —
     // reintroducing, through the bulk path, exactly the §5.5/§5.7 defect
     // the single-user path was changed to close.
-    $admin = userSurfaceAdmin();
-    $soleOtherAdmin = userSurfaceSuperAdmin();
+    $admin = panelAdmin();
+    $soleOtherAdmin = panelSuperAdmin();
 
     // Ordered so two ordinary targets land BEFORE the one that throws.
     // Reversed, the test would pass even against the broken version.
-    $first = userSurfaceMember();
-    $second = userSurfaceMember();
+    $first = panelMember();
+    $second = panelMember();
 
     // Suspending the sole remaining super_admin empties the roster once
     // `$admin` is excluded... it does not, `$admin` is still eligible — so
@@ -519,8 +487,8 @@ it('a bulk batch is all-or-nothing on the LAST-ADMIN guard too, not only on the 
 // ---------------------------------------------------------------------
 
 it('a super_admin can grant the admin role, and RoleAssignmentService audits it', function () {
-    $superAdmin = userSurfaceSuperAdmin();
-    $target = userSurfaceMember();
+    $superAdmin = panelSuperAdmin();
+    $target = panelMember();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -542,8 +510,8 @@ it('a super_admin can grant super_admin — §5.3 says there was no path to this
     // no `Gate::define`, and an unregistered ability excluded from the
     // bypass denies everyone: "there is no path to grant `super_admin` at
     // all." Phase 1 gave it a body; this asserts it now has a caller.
-    $superAdmin = userSurfaceSuperAdmin();
-    $target = userSurfaceAdmin();
+    $superAdmin = panelSuperAdmin();
+    $target = panelAdmin();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -567,8 +535,8 @@ it('a plain admin cannot grant an administrative role — neither the button nor
     // `InteractsWithActions::mountAction()` checks `isDisabled()` and never
     // `isVisible()`, which is precisely why §8.2 says visibility alone is
     // cosmetic and why the in-closure `Gate::authorize` is load-bearing.
-    $admin = userSurfaceAdmin();
-    $target = userSurfaceMember();
+    $admin = panelAdmin();
+    $target = panelMember();
 
     Livewire::actingAs($admin)
         ->test(ManageUsers::class)
@@ -591,7 +559,7 @@ it('the grant closure denies a super_admin granting to themselves, with the butt
     // action mounts normally through `callAction`, and the ONLY thing that
     // can refuse is `UserPolicy::grantSuperAdmin`'s self-exclusion. Without
     // the `Gate::authorize` line in the closure, this grant would land.
-    $superAdmin = userSurfaceSuperAdmin();
+    $superAdmin = panelSuperAdmin();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -606,17 +574,17 @@ it('the grant button IS visible to a super_admin', function () {
     // The complement of the hidden assertion above. Without this, a
     // `->visible(fn () => false)` typo would make the denial test pass for
     // entirely the wrong reason.
-    $target = userSurfaceMember();
+    $target = panelMember();
 
-    Livewire::actingAs(userSurfaceSuperAdmin())
+    Livewire::actingAs(panelSuperAdmin())
         ->test(ManageUsers::class)
         ->assertActionVisible(TestAction::make('grantAdminRole')->table($target));
 });
 
 it('a member cannot grant an administrative role', function () {
-    $target = userSurfaceMember();
+    $target = panelMember();
 
-    Livewire::actingAs(userSurfaceMember())
+    Livewire::actingAs(panelMember())
         ->test(ManageUsers::class)
         ->mountAction(TestAction::make('grantAdminRole')->table($target))
         ->fillForm(['role' => Role::SUPER_ADMIN])
@@ -647,8 +615,8 @@ it('a tampered role of coach is refused — the §0/Q0 certification bypass', fu
     // `catch` in this file can see (see `userSurfaceStatus`'s own warning).
     // "The coach role was not granted and nothing was audited" is the claim
     // that matters here anyway.
-    $superAdmin = userSurfaceSuperAdmin();
-    $target = userSurfaceMember();
+    $superAdmin = panelSuperAdmin();
+    $target = panelMember();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -665,8 +633,8 @@ it('the 422 tier guard is reachable and distinct when the service is called dire
     // answer with DIFFERENT codes — 403 for the super-admin-only tier
     // check, 422 for the self-check — and a test that only said "it threw"
     // would still pass if the two were collapsed into one.
-    $admin = userSurfaceAdmin();
-    $target = userSurfaceMember();
+    $admin = panelAdmin();
+    $target = panelMember();
 
     expect(userSurfaceStatus(fn () => app(RoleAssignmentService::class)->assign($admin, $target, Role::SUPER_ADMIN)))
         ->toBe(403)
@@ -675,8 +643,8 @@ it('the 422 tier guard is reachable and distinct when the service is called dire
 });
 
 it('a super_admin can revoke the admin role, and the service audits it', function () {
-    $superAdmin = userSurfaceSuperAdmin();
-    $target = userSurfaceAdmin();
+    $superAdmin = panelSuperAdmin();
+    $target = panelAdmin();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -695,8 +663,8 @@ it('a plain admin cannot revoke an administrative role', function () {
     // closure's `Gate::authorize('role.revokeSuperAdmin', ...)`. An admin
     // able to demote peers could reduce the roster to themselves, which §4
     // treats as the same escalation as minting peers, run backwards.
-    $admin = userSurfaceAdmin();
-    $target = userSurfaceAdmin();
+    $admin = panelAdmin();
+    $target = panelAdmin();
 
     Livewire::actingAs($admin)
         ->test(ManageUsers::class)
@@ -715,9 +683,9 @@ it('a plain admin cannot revoke an administrative role', function () {
 it('the revoke button is hidden for a target holding no administrative role', function () {
     // The `->visible()` closure's second clause. Without it the panel
     // offers a revocation whose Select would render with zero options.
-    $target = userSurfaceMember();
+    $target = panelMember();
 
-    Livewire::actingAs(userSurfaceSuperAdmin())
+    Livewire::actingAs(panelSuperAdmin())
         ->test(ManageUsers::class)
         ->assertActionHidden(TestAction::make('revokeAdminRole')->table($target));
 });
@@ -728,8 +696,8 @@ it('a super_admin may step down from super_admin — revokeSuperAdmin has no sel
     // leave," and `wouldOrphanAdminRoster($target)` covers the one
     // dangerous case better than a self-check would. A second admin exists
     // so the roster survives the step-down.
-    userSurfaceAdmin();
-    $superAdmin = userSurfaceSuperAdmin();
+    panelAdmin();
+    $superAdmin = panelSuperAdmin();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -743,7 +711,7 @@ it('revoking the last administrator is refused and the role survives', function 
     // turns into a red toast rather than Filament's raw error page. The
     // acting super_admin IS the last administrator, which is the state
     // `wouldOrphanAdminRoster` exists to refuse.
-    $superAdmin = userSurfaceSuperAdmin();
+    $superAdmin = panelSuperAdmin();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -762,7 +730,7 @@ it('the last-admin refusal reaches the panel as LastAdministratorException, not 
     // turn every denial in that panel into a 500 while leaving the
     // outcome-based test above perfectly green, since "the role survives"
     // is true of a 500 too.
-    $superAdmin = userSurfaceSuperAdmin();
+    $superAdmin = panelSuperAdmin();
 
     expect(fn () => app(RoleAssignmentService::class)->revoke($superAdmin, $superAdmin, Role::SUPER_ADMIN))
         ->toThrow(LastAdministratorException::class);
@@ -781,7 +749,7 @@ it('the last-admin refusal reaches the panel as LastAdministratorException, not 
  */
 function userSurfaceSubject(): User
 {
-    $subject = userSurfaceMember();
+    $subject = panelMember();
     $subject->forceFill([
         'storage_bytes_used' => 2 * 1024 * 1024 * 1024,
         'quota_bytes' => 5 * 1024 * 1024 * 1024,
@@ -792,7 +760,7 @@ function userSurfaceSubject(): User
     $takenDown = Speech::factory()->create(['user_id' => $subject->id]);
     $takenDown->delete();
 
-    $peer = userSurfaceMember();
+    $peer = panelMember();
 
     Review::factory()->create([
         'speech_id' => Speech::factory()->create(['user_id' => $peer->id])->id,
@@ -808,7 +776,7 @@ function userSurfaceSubject(): User
     ]);
 
     Connection::factory()->accepted()->create(['owner_id' => $subject->id, 'peer_id' => $peer->id]);
-    Connection::factory()->create(['owner_id' => $subject->id, 'peer_id' => userSurfaceMember()->id]);
+    Connection::factory()->create(['owner_id' => $subject->id, 'peer_id' => panelMember()->id]);
 
     return $subject;
 }
@@ -821,7 +789,7 @@ it('the detail page renders storage, quota, counts and roles for an admin', func
     // on page body text passes or fails for reasons unrelated to the
     // schema. Asserting the component's resolved STATE is what actually
     // pins the numbers this page exists to show.
-    Livewire::actingAs(userSurfaceAdmin())
+    Livewire::actingAs(panelAdmin())
         ->test(ViewUser::class, ['record' => $subject->getKey()])
         ->assertSchemaComponentStateSet('storage_bytes_used', '2.0 GiB')
         ->assertSchemaComponentStateSet('quota_bytes', '5.0 GiB')
@@ -849,7 +817,7 @@ it('the detail page renders storage, quota, counts and roles for an admin', func
 it('a super_admin can open the detail page too', function () {
     $subject = userSurfaceSubject();
 
-    Livewire::actingAs(userSurfaceSuperAdmin())
+    Livewire::actingAs(panelSuperAdmin())
         ->test(ViewUser::class, ['record' => $subject->getKey()])
         ->assertSchemaComponentStateSet('speech_count', 3);
 });
@@ -880,21 +848,21 @@ it('a member and a coach are both refused the detail page, and an admin is not',
     // `null` (see `userSurfaceStatus`).
     $subject = userSurfaceSubject();
 
-    $this->actingAs(userSurfaceMember());
+    $this->actingAs(panelMember());
     expect(ViewUser::canAccess())->toBeFalse()
         ->and(UserResource::canView($subject))->toBeFalse();
 
-    $this->actingAs(userSurfaceCoach());
+    $this->actingAs(panelCoach());
     expect(ViewUser::canAccess())->toBeFalse()
         ->and(UserResource::canView($subject))->toBeFalse();
 
     // The positive control. Without it, a guard that denied EVERYONE would
     // pass both denials above and break the whole page.
-    $this->actingAs(userSurfaceAdmin());
+    $this->actingAs(panelAdmin());
     expect(ViewUser::canAccess())->toBeTrue()
         ->and(UserResource::canView($subject))->toBeTrue();
 
-    $this->actingAs(userSurfaceSuperAdmin());
+    $this->actingAs(panelSuperAdmin());
     expect(ViewUser::canAccess())->toBeTrue()
         ->and(UserResource::canView($subject))->toBeTrue();
 });
@@ -918,14 +886,14 @@ it('the detail page sources suspension and deletion history from audit_log', fun
     // decision actually works end to end — the history is produced by the
     // panel's OWN moderation actions, not by hand-written fixtures, so a
     // future change that drops the audit write or its reason breaks here.
-    $admin = userSurfaceAdmin();
+    $admin = panelAdmin();
     // ⚠️ An explicit username, because `UserFactory` defaults it to NULL —
     // the column is only populated during onboarding. The attribution
     // fallback for a real actor with no username is `user #<id>`, never
     // `system`, and a fixture that left it null would be asserting the
     // fallback rather than the normal path.
     $admin->forceFill(['username' => 'moderator_one'])->save();
-    $target = userSurfaceMember();
+    $target = panelMember();
 
     $panel = Livewire::actingAs($admin)->test(ManageUsers::class);
     $panel->callAction(TestAction::make('toggleSuspend')->table($target), ['reason' => 'Spam in the directory.']);
@@ -962,8 +930,8 @@ it('the history includes role grants with the role named, and excludes admin rea
     // blanket "every row about this user" would bury four suspensions
     // under four hundred page views, which is why the query is an explicit
     // `whereIn` of six lifecycle constants.
-    $superAdmin = userSurfaceSuperAdmin();
-    $target = userSurfaceMember();
+    $superAdmin = panelSuperAdmin();
+    $target = panelMember();
 
     Livewire::actingAs($superAdmin)
         ->test(ManageUsers::class)
@@ -1002,7 +970,7 @@ it('a soft-deleted user is still reachable on the detail page', function () {
     $subject = userSurfaceSubject();
     $subject->forceFill(['deleted_at' => now()])->save();
 
-    Livewire::actingAs(userSurfaceAdmin())
+    Livewire::actingAs(panelAdmin())
         ->test(ViewUser::class, ['record' => $subject->getKey()])
         ->assertSchemaComponentStateSet('speech_count', 3);
 });
@@ -1019,14 +987,14 @@ it('the lifecycle filter separates active, suspended, deleted and anonymized use
     // `loadTable()` before every assertion here — and would then crash on
     // the select-all indicator's `Number::format()`. See
     // `renderUserSurfaceWithoutIntl()`.
-    $admin = userSurfaceAdmin();
+    $admin = panelAdmin();
 
-    $active = userSurfaceMember();
-    $suspended = userSurfaceMember();
+    $active = panelMember();
+    $suspended = panelMember();
     $suspended->forceFill(['suspended_at' => now()])->save();
-    $deleted = userSurfaceMember();
+    $deleted = panelMember();
     $deleted->forceFill(['deleted_at' => now()])->save();
-    $anonymized = userSurfaceMember();
+    $anonymized = panelMember();
     $anonymized->forceFill(['anonymized_at' => now()])->save();
 
     Livewire::actingAs($admin)
@@ -1063,13 +1031,13 @@ it('the storage column renders used, quota and share from the same two integers'
     // without `ext-intl` — present in the production image, absent on this
     // host. Binary units (1024) match `quota_bytes`' own 5 GiB default, so
     // a full quota cannot render as "5.4 GB of 5.0 GB".
-    $subject = userSurfaceMember();
+    $subject = panelMember();
     $subject->forceFill([
         'storage_bytes_used' => 2 * 1024 * 1024 * 1024,
         'quota_bytes' => 5 * 1024 * 1024 * 1024,
     ])->save();
 
-    Livewire::actingAs(userSurfaceAdmin())
+    Livewire::actingAs(panelAdmin())
         ->test(ManageUsers::class)
         ->assertTableColumnFormattedStateSet('storage_bytes_used', '2.0 GiB / 5.0 GiB · 40.0%', $subject);
 });
@@ -1081,9 +1049,9 @@ it('a user record can be opened from the table, and the action links to the deta
     // registration and this silently degrades into a blank modal rendering
     // `UserResource::form()`, which is an empty schema — so the URL is the
     // assertion, not the button's presence.
-    $subject = userSurfaceMember();
+    $subject = panelMember();
 
-    Livewire::actingAs(userSurfaceAdmin())
+    Livewire::actingAs(panelAdmin())
         ->test(ManageUsers::class)
         ->assertActionHasUrl(
             TestAction::make('view')->table($subject),
@@ -1098,7 +1066,7 @@ it('LastAdministratorException is caught by the panel rather than escaping as a 
     // the exception class the catches name still exists and is still what
     // the services throw — a rename would otherwise turn every denial in
     // this panel into a 500 with all the tests above still green.
-    $superAdmin = userSurfaceSuperAdmin();
+    $superAdmin = panelSuperAdmin();
 
     expect(fn () => app(UserDeletionService::class)->softDelete($superAdmin, $superAdmin->fresh() ?? $superAdmin))
         ->toThrow(HttpException::class);

@@ -122,6 +122,9 @@ class CoachApplication extends Model
 
     /**
      * Admin claims the application for review (`submitted -> under_review`).
+     * Saves THIS in-memory model: call it only on a freshly locked row, via
+     * `CoachApplicationDecisionService::beginReview()` (Tier 2 #29 wired the
+     * admin "Start review" action to that service), never from a UI closure.
      */
     public function beginReview(): void
     {

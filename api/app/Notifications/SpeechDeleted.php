@@ -2,10 +2,7 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * IMPLEMENTATION-PLANS.md §7.5.6. Sibling of SpeechTakenDown (same
@@ -37,36 +34,18 @@ use Illuminate\Notifications\Notification;
  * `speech.deleted` case — a frontend concern, tracked the same way
  * SpeechTakenDown's docblock tracks its own `speech.taken_down` case.
  */
-class SpeechDeleted extends Notification implements ShouldQueue
+class SpeechDeleted extends AppNotification
 {
-    use Queueable;
-
     public function __construct(
         private readonly int $speechId,
         private readonly string $speechTitle,
     ) {}
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail', 'database'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
             ->subject('A speech you were reviewing has been removed')
             ->line("A speech you were reviewing, \"{$this->speechTitle}\", has been removed by its author.");
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
-        return $this->toDatabase($notifiable);
     }
 
     /**

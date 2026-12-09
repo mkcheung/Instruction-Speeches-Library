@@ -5,7 +5,6 @@ use App\Http\Controllers\AdminLoginRedirectController;
 use App\Models\User;
 use App\Support\FilamentMfaStamp;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Auth\MultiFactor\Pages\SetUpRequiredMultiFactorAuthentication;
 use Filament\Facades\Filament;
@@ -15,7 +14,6 @@ use Livewire\Mechanisms\ComponentRegistry;
 use PragmaRX\Google2FA\Google2FA;
 
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     config(['app.url' => 'https://api.speechcoach.test', 'app.frontend_url' => 'https://app.speechcoach.test']);
     // Host PHP lacks ext-intl; avoid number formatting in table-only UI controls.
     Table::configureUsing(fn (Table $table) => $table->paginated(false)->selectable(false));
@@ -107,8 +105,7 @@ it('retains a guest resource query across shared login continuation and real TOT
 })->with([Role::ADMIN, Role::SUPER_ADMIN]);
 
 it('does not bypass enrollment when an admin reaches the alias', function () {
-    $admin = User::factory()->create(['two_factor_secret' => null]);
-    $admin->assignRole(Role::ADMIN);
+    $admin = User::factory()->admin()->create(['two_factor_secret' => null]);
     $this->actingAs($admin)->withSession(['url.intended' => '/control-panel/users?page=2'])
         ->get('/control-panel/login')->assertRedirect('https://api.speechcoach.test/control-panel/users?page=2');
     $this->get('https://api.speechcoach.test/control-panel/users?page=2')
@@ -142,8 +139,7 @@ it('preserves Horizon gate denial outside local and its existing local exception
     config(['app.env' => $environment]);
     $response = $this->get('/horizon/dashboard');
     $allowed ? $response->assertOk() : $response->assertForbidden();
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
+    $member = User::factory()->member()->create();
     $response = $this->actingAs($member)->get('/horizon/dashboard');
     $allowed ? $response->assertOk() : $response->assertForbidden();
 })->with([['local', true], ['e2e', false], ['production', false]]);
@@ -209,8 +205,7 @@ it('resolves the manually routed challenge on boot and authenticates its actual 
 });
 
 it('returns through enrollment Continue and still demands a challenge before protected content', function () {
-    $admin = User::factory()->create(['two_factor_secret' => null]);
-    $admin->assignRole(Role::ADMIN);
+    $admin = User::factory()->admin()->create(['two_factor_secret' => null]);
     $target = 'https://api.speechcoach.test/control-panel/users?page=2';
     $this->actingAs($admin)->withSession(['url.intended' => $target])
         ->get('/control-panel/login')->assertRedirect($target);

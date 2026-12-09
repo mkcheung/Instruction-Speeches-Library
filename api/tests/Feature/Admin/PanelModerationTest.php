@@ -17,7 +17,6 @@ use App\Notifications\SpeechTakenDown;
 use App\Services\RoleAssignmentService;
 use App\Support\AuditAction;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Tables\Table;
@@ -71,7 +70,6 @@ require_once __DIR__.'/PanelHelpers.php';
  * `PanelHelpers.php`, shared with that file.
  */
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     Filament::setCurrentPanel('admin');
     renderPanelTablesWithoutIntl();
 });

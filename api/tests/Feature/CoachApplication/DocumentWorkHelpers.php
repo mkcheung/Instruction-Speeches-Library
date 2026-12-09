@@ -5,18 +5,12 @@ use App\Models\CoachApplication;
 use App\Models\User;
 use App\Services\Scanning\ClamScannerContract;
 use App\Services\StorageObjectRemover;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Storage;
 
 /** @param array<string, mixed> $overrides */
 function workDocument(array $overrides = [], bool $withBytes = true): ApplicationDocument
 {
-    static $seeded = false;
     Storage::fake('application_documents');
-    if (! $seeded || User::query()->count() === 0) {
-        test()->seed(RoleSeeder::class);
-        $seeded = true;
-    }
     $user = User::factory()->create();
     $application = CoachApplication::query()->create(['user_id' => $user->id, 'status' => 'draft']);
     $path = $overrides['path'] ?? 'applications/'.$application->id.'/doc.pdf';

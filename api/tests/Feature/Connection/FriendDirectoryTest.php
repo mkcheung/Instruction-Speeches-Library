@@ -5,7 +5,6 @@ use App\Models\Profile;
 use App\Models\User;
 use App\Services\ConnectionService;
 use App\Services\MediaUrlSigner;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -35,10 +34,6 @@ function directoryPair(User $owner, User $peer, string $state = 'accepted', arra
     return [Connection::factory()->create(array_replace($values, ['owner_id' => $owner->id, 'peer_id' => $peer->id], $mine)),
         Connection::factory()->create(array_replace($values, ['owner_id' => $peer->id, 'peer_id' => $owner->id], $mirror))];
 }
-
-beforeEach(function () {
-    $this->seed(RoleSeeder::class);
-});
 
 it('requires authentication for every directory endpoint', function () {
     $target = directoryPerson();

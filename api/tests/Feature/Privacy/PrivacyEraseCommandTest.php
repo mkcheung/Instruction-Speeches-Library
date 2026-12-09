@@ -2,7 +2,6 @@
 
 use App\Models\Speech;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 
 /**
  * STEP-11.md's own acceptance criterion: "`php artisan privacy:erase
@@ -19,9 +18,7 @@ use Database\Seeders\RoleSeeder;
  * PLAN-COACH-APPLICATION-REVIEW-PAGE.md §9, recorded in the contract's §6.
  */
 it('prints the erasure plan in the frozen contract\'s exact order (with 6a/6b/6c) and does not execute anything', function () {
-    $this->seed(RoleSeeder::class);
-    $user = User::factory()->create();
-    $user->assignRole('member');
+    $user = User::factory()->member()->create();
     Speech::factory()->for($user)->create();
 
     $this->artisan('privacy:erase', ['user' => $user->id, '--dry-run' => true])
@@ -44,9 +41,7 @@ it('prints the erasure plan in the frozen contract\'s exact order (with 6a/6b/6c
 });
 
 it('actually erases the account when run without --dry-run and --force', function () {
-    $this->seed(RoleSeeder::class);
-    $user = User::factory()->create();
-    $user->assignRole('member');
+    $user = User::factory()->member()->create();
 
     $this->artisan('privacy:erase', ['user' => $user->id, '--force' => true])
         ->expectsOutputToContain('Erasure complete')
@@ -56,9 +51,7 @@ it('actually erases the account when run without --dry-run and --force', functio
 });
 
 it('erases after an interactive confirmation, without --force', function () {
-    $this->seed(RoleSeeder::class);
-    $user = User::factory()->create();
-    $user->assignRole('member');
+    $user = User::factory()->member()->create();
 
     $this->artisan('privacy:erase', ['user' => $user->id])
         ->expectsConfirmation('Permanently erase user #'.$user->id." ({$user->email})? This cannot be undone.", 'yes')
@@ -69,9 +62,7 @@ it('erases after an interactive confirmation, without --force', function () {
 });
 
 it('aborts and erases nothing when the confirmation is declined', function () {
-    $this->seed(RoleSeeder::class);
-    $user = User::factory()->create();
-    $user->assignRole('member');
+    $user = User::factory()->member()->create();
 
     $this->artisan('privacy:erase', ['user' => $user->id])
         ->expectsConfirmation('Permanently erase user #'.$user->id." ({$user->email})? This cannot be undone.", 'no')

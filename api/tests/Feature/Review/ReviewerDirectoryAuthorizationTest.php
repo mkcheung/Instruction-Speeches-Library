@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 
 /**
  * PLAN-APP-HEADER.md S4: ReviewPolicy::viewDirectory was dead code (P2) —
@@ -19,13 +18,9 @@ use Database\Seeders\RoleSeeder;
  * $mustFallThrough) are made together with the controller call.
  */
 it('denies an admin and allows a member to browse the reviewer directory', function () {
-    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->admin()->create();
 
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $member = User::factory()->member()->create();
 
     $adminResponse = $this->actingAs($admin)->getJson('/api/reviewers');
     $adminResponse->assertStatus(403);
@@ -35,9 +30,7 @@ it('denies an admin and allows a member to browse the reviewer directory', funct
 });
 
 it('excludes every administrative role combination before reviewer filtering and pagination', function () {
-    $this->seed(RoleSeeder::class);
-    $viewer = User::factory()->create();
-    $viewer->assignRole('member');
+    $viewer = User::factory()->member()->create();
 
     $members = User::factory()->count(21)->sequence(fn ($sequence) => [
         'first_name' => 'Directory', 'last_name' => 'Member', 'username' => 'directory-member-'.$sequence->index,

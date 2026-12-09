@@ -8,7 +8,6 @@ use App\Models\Speech;
 use App\Models\User;
 use App\Support\FilamentMfaStamp;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
 use Filament\Tables\Table;
 use Livewire\Livewire;
@@ -50,7 +49,6 @@ function dashboardUserWithRole(string $role): User
 }
 
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     Filament::setCurrentPanel('admin');
 
     // This dev host has no `ext-intl`, which `filament/support` requires

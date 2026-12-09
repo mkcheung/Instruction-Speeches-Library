@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { FormBanner } from '@/components/ui/form-message'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { useGetMeQuery, useResendVerificationEmailMutation } from '@/features/auth/authApi'
+import { FullPageSpinner } from '@/components/ui/full-page-spinner'
 
 /**
  * A holding page for "I registered, now what" — reached right after
@@ -29,11 +30,7 @@ export default function VerifyEmail() {
   const [notice, setNotice] = useState<string | null>(null)
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
-        Loading…
-      </div>
-    )
+    return <FullPageSpinner />
   }
 
   const user = data?.user

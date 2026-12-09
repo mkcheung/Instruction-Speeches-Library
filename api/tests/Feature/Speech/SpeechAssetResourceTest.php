@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
  * STEP-04-every-video-plays.md §9.5: `poster`/`sprite` on SpeechResource,
  * and the new `width`/`height`/`poster_time_seconds` fields on
  * SpeechAssetResource. Storage is mocked the same way
- * PlaybackAuthorizationTest/PresignEndpointTest do it — real SeaweedFS isn't
+ * PlaybackAuthorizationTest/MediaUrlSignerTest do it — real SeaweedFS isn't
  * reachable here — so every presign just needs to return SOME URL, not a
  * specific one, except where the test is pinning shape.
  */

@@ -2,9 +2,6 @@
 
 namespace App\Exceptions;
 
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -14,12 +11,10 @@ use Symfony\Component\HttpFoundation\Response;
  * App\Services\ConnectionService, never merely relied on as a DB-constraint
  * violation, so the caller gets a clean 422 rather than a raw SQL exception.
  */
-class SelfConnectionNotPermittedException extends RuntimeException
+class SelfConnectionNotPermittedException extends JsonMessageException
 {
-    public function render(Request $request): JsonResponse
+    protected function status(): int
     {
-        return new JsonResponse([
-            'message' => $this->getMessage(),
-        ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        return Response::HTTP_UNPROCESSABLE_ENTITY;
     }
 }

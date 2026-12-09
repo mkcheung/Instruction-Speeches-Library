@@ -3,7 +3,6 @@
 use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Models\User;
 use App\Support\FilamentMfaStamp;
-use App\Support\Role;
 use Filament\Tables\Table;
 
 /*
@@ -73,34 +72,22 @@ function renderPanelTablesWithoutIntl(): void
 
 function panelAdmin(): User
 {
-    $admin = User::factory()->create();
-    $admin->assignRole(Role::ADMIN);
-
-    return $admin;
+    return User::factory()->admin()->create();
 }
 
 function panelSuperAdmin(): User
 {
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(Role::SUPER_ADMIN);
-
-    return $superAdmin;
+    return User::factory()->superAdmin()->create();
 }
 
 function panelMember(): User
 {
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
-
-    return $member;
+    return User::factory()->member()->create();
 }
 
 function panelCoach(): User
 {
-    $coach = User::factory()->create();
-    $coach->assignRole(Role::COACH);
-
-    return $coach;
+    return User::factory()->coach()->create();
 }
 
 /** A user with an app-authentication secret, so the panel's enrollment check passes. */

@@ -3,10 +3,7 @@
 namespace App\Notifications;
 
 use App\Support\FrontendUrl;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * §7.2.5 — dispatched to the reviewer by App\Services\ReviewService::revoke
@@ -29,10 +26,8 @@ use Illuminate\Notifications\Notification;
  * `NotificationBell.tsx`'s `describe()` switch — built in parallel against
  * this exact shape. Do not rename or restructure without updating both.
  */
-class ReviewAccessRevoked extends Notification implements ShouldQueue
+class ReviewAccessRevoked extends AppNotification
 {
-    use Queueable;
-
     public function __construct(
         private readonly int $reviewId,
         private readonly ?int $speechId,
@@ -40,14 +35,6 @@ class ReviewAccessRevoked extends Notification implements ShouldQueue
         private readonly ?string $reason,
         private readonly bool $purged,
     ) {}
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail', 'database'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
@@ -74,14 +61,6 @@ class ReviewAccessRevoked extends Notification implements ShouldQueue
         }
 
         return $message;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
-        return $this->toDatabase($notifiable);
     }
 
     /**

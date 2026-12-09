@@ -3,7 +3,6 @@ import { Provider } from 'react-redux'
 import { store } from '@/app/store'
 import Home from '@/routes/Home'
 import NotFound from '@/routes/NotFound'
-import Spikes from '@/routes/Spikes'
 import Register from '@/routes/Register'
 import Login from '@/routes/Login'
 import ForgotPassword from '@/routes/ForgotPassword'
@@ -28,7 +27,6 @@ import { RequireAuth, RequireGuest, RequireVerified } from '@/components/auth/Au
 import { UnauthenticatedRedirect } from '@/components/auth/UnauthenticatedRedirect'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AppErrorBoundary } from '@/components/error/AppErrorBoundary'
-import { isSpikesEnabled } from '@/lib/spikes-guard'
 
 /** STEP-08's unsaved-changes guard (`useEssayEditor`'s navigation blocker)
  * needs `useBlocker`, which only works under a data router
@@ -46,17 +44,10 @@ function RootLayout() {
   )
 }
 
-/**
- * The `/__spikes` route is only REGISTERED when the guard passes — the
- * first half of the double guard. `Spikes` itself re-checks the guard at
- * render time as the second half, so a force-navigate can't see it even if
- * this registration were ever bypassed.
- */
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<RootLayout />}>
       <Route path="/" element={<Home />} />
-      {isSpikesEnabled() && <Route path="/__spikes" element={<Spikes />} />}
 
       <Route
         path="/register"

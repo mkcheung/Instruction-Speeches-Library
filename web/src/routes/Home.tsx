@@ -2,19 +2,12 @@ import { Suspense, lazy, useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useGetMeQuery } from '@/features/auth/authApi'
 import { getPostLoginDestination } from '@/lib/roles'
+import { FullPageSpinner } from '@/components/ui/full-page-spinner'
 
 // Lazy, because `Home` is imported eagerly by `App.tsx`: this keeps the
 // landing page's components and CSS out of the main bundle, so signed-in
 // visitors (redirected below before this renders) never download them.
 const Landing = lazy(() => import('@/components/landing/Landing').then((m) => ({ default: m.Landing })))
-
-function FullPageSpinner() {
-  return (
-    <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
-      Loading…
-    </div>
-  )
-}
 
 /**
  * `/` — the SPA's unguarded root route (`App.tsx`). Nothing in the app

@@ -3,7 +3,6 @@
 use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -15,12 +14,9 @@ use Illuminate\Support\Facades\Notification;
  */
 it('requires a reason on a first revoke but not on a retry, and a retry does not blank the stored reason', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $coach = User::factory()->create();
-    $coach->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $coach = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->create([
         'speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $coach->id,
@@ -61,12 +57,9 @@ it('requires a reason on a first revoke but not on a retry, and a retry does not
  */
 it('requires a reason on revoke-and-purge, same as plain revoke', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $coach = User::factory()->create();
-    $coach->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $coach = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->create([
         'speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $coach->id,
@@ -96,12 +89,9 @@ it('requires a reason on revoke-and-purge, same as plain revoke', function () {
  */
 it('still requires a fresh reason to purge a review that was already revoked earlier', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $coach = User::factory()->create();
-    $coach->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $coach = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->create([
         'speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $coach->id,
@@ -131,14 +121,9 @@ it('still requires a fresh reason to purge a review that was already revoked ear
  * regardless of the review's revocation state or whether `reason` was sent.
  */
 it('denies a non-owner, non-admin stranger with a uniform 403 before the reason rule ever runs', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $coach = User::factory()->create();
-    $coach->assignRole('coach');
-    $stranger = User::factory()->create();
-    $stranger->assignRole('member');
+    $speaker = User::factory()->member()->create();
+    $coach = User::factory()->coach()->create();
+    $stranger = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->create([
         'speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $coach->id,

@@ -30,7 +30,7 @@ $coach = User::factory()->create(['email' => 'range-coach@e2e.test', 'username' 
 $coach->assignRole('coach');
 foreach ([$owner, $coach] as $user) {
     Profile::query()->updateOrCreate(['user_id' => $user->id], ['display_name' => $user->first_name.' '.$user->last_name,
-        'timezone' => 'UTC', 'locale' => 'en', 'onboarding_completed_at' => now()]);
+        'onboarding_completed_at' => now()]);
 }
 $rows = [];
 for ($index = 0; $index < 9; $index++) {

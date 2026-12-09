@@ -9,8 +9,7 @@ use RuntimeException;
  * exception. It appears in GlitchTip — with a correlation ID that also
  * appears in the JSON log."
  *
- * Same double-guard shape as PresignController (`config('app.enable_spikes')`)
- * — this controller 404s unless the app is running in local/staging AND the
+ * A double guard: this controller 404s unless the app is running in local/staging AND the
  * `enable_debug_throw` opt-in is on, checked here at request time (not at
  * route-registration time) so a test can flip it per-case with
  * `Config::set`. Failing either half means this route behaves as if it does

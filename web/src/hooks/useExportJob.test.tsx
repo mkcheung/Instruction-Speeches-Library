@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import type { CurrentUser } from '@/features/auth/types'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf } from '@/test/fetchStub'
 import { useExportJob, latestExportOfKind } from '@/hooks/useExportJob'
 
@@ -13,9 +11,7 @@ const viewer: CurrentUser = {
   storage_bytes_used: 0, quota_bytes: 1, uploads_in_flight: 0,
 }
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore({ viewer })}>{children}</Provider>
-}
+const wrapper = storeWrapper({ viewer })
 
 function exportRow(overrides: Partial<Record<string, unknown>> = {}) {
   return {
@@ -107,7 +103,7 @@ describe('useExportJob without an accepted viewer', () => {
   it('does not request or expose the export list', async () => {
     const fetchMock = vi.fn(async () => jsonResponse({ exports: [exportRow({ status: 'ready' })] }))
     vi.stubGlobal('fetch', fetchMock)
-    const guestWrapper = ({ children }: { children: ReactNode }) => <Provider store={createTestStore()}>{children}</Provider>
+    const guestWrapper = storeWrapper()
     const { result } = renderHook(() => useExportJob(), { wrapper: guestWrapper })
     await new Promise((r) => setTimeout(r, 50))
     expect(fetchMock).not.toHaveBeenCalled()

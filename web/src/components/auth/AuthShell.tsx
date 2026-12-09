@@ -7,14 +7,7 @@ import { hardNavigation } from '@/lib/hardNavigation'
 import { authSessionSignals, isAcceptedViewer, isTerminalStatus, useAuthSession } from '@/features/auth/authSession'
 import { useDispatch } from 'react-redux'
 import { Button } from '@/components/ui/button'
-
-function FullPageSpinner() {
-  return (
-    <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
-      Loading…
-    </div>
-  )
-}
+import { FullPageSpinner } from '@/components/ui/full-page-spinner'
 
 function isUnauthenticated(error: unknown): boolean {
   return getErrorStatus(error) === 401

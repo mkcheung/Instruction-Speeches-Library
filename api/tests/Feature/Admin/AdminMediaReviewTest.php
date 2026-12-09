@@ -8,12 +8,12 @@ use App\Models\SpeechAsset;
 use App\Models\SpeechTranscript;
 use App\Models\User;
 use App\Support\AuditAction;
-use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Tables\Table;
 use Livewire\Livewire;
+
+require_once __DIR__.'/PanelHelpers.php';
 
 /**
  * PLAN-ADMIN-DASHBOARD.md §6.3 — admin media review.
@@ -56,26 +56,9 @@ use Livewire\Livewire;
  * the UI is deliberate: the UI is the layer being bypassed, so driving it
  * could not detect the failure.
  */
-function mediaAdmin(): User
-{
-    $user = User::factory()->create();
-    $user->assignRole(Role::ADMIN);
-
-    return $user;
-}
-
-function mediaSuperAdmin(): User
-{
-    $user = User::factory()->create();
-    $user->assignRole(Role::SUPER_ADMIN);
-
-    return $user;
-}
-
 function mediaSpeaker(): User
 {
-    $user = User::factory()->create();
-    $user->assignRole(Role::MEMBER);
+    $user = User::factory()->member()->create();
 
     return $user;
 }
@@ -91,8 +74,6 @@ function mediaPlayableSpeech(): Speech
 }
 
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
-
     // Required: no panel is "current" outside an HTTP request through the
     // panel's own middleware, and `Livewire::test()` bypasses that. Same
     // reasoning (and the same call) as `PanelModerationTest`.
@@ -116,7 +97,7 @@ it('refuses video playback for a taken-down speech, mints no URL and writes no a
 
     expect($speech->fresh()->trashed())->toBeTrue();
 
-    Livewire::actingAs(mediaAdmin())
+    Livewire::actingAs(panelAdmin())
         ->test(ManageSpeeches::class)
         ->loadTable()
         // Layer 1, the affordance: no Watch button on a taken-down row.
@@ -149,7 +130,7 @@ it('refuses video playback when the rendition is not ready — status is the onl
         'is_primary' => true,
     ]);
 
-    Livewire::actingAs(mediaAdmin())
+    Livewire::actingAs(panelAdmin())
         ->test(ManageSpeeches::class)
         ->loadTable()
         ->assertActionHidden(TestAction::make('viewVideo')->table($speech));
@@ -161,7 +142,7 @@ it('refuses video playback when the rendition is not ready — status is the onl
 it('plays a ready video and audits the view on modal OPEN', function () {
     $speech = mediaPlayableSpeech();
 
-    Livewire::actingAs($admin = mediaAdmin())
+    Livewire::actingAs($admin = panelAdmin())
         ->test(ManageSpeeches::class)
         ->loadTable()
         ->mountAction(TestAction::make('viewVideo')->table($speech));
@@ -192,7 +173,7 @@ it('reads the transcript of a TAKEN-DOWN speech, which the public API refuses', 
     ]);
     $speech->delete();
 
-    Livewire::actingAs(mediaAdmin())
+    Livewire::actingAs(panelAdmin())
         ->test(ManageSpeeches::class)
         ->loadTable()
         ->mountAction(TestAction::make('viewTranscript')->table($speech))
@@ -202,7 +183,7 @@ it('reads the transcript of a TAKEN-DOWN speech, which the public API refuses', 
 it('says so plainly when a speech has no transcript rather than rendering an empty modal', function () {
     $speech = mediaPlayableSpeech();
 
-    Livewire::actingAs(mediaAdmin())
+    Livewire::actingAs(panelAdmin())
         ->test(ManageSpeeches::class)
         ->loadTable()
         ->mountAction(TestAction::make('viewTranscript')->table($speech))
@@ -225,7 +206,7 @@ it('grants a super_admin the same media review as an admin', function () {
         'body' => 'SUPER-ADMIN-CAN-READ-THIS',
     ]);
 
-    Livewire::actingAs(mediaSuperAdmin())
+    Livewire::actingAs(panelSuperAdmin())
         ->test(ManageSpeeches::class)
         ->loadTable()
         ->mountAction(TestAction::make('viewTranscript')->table($speech))

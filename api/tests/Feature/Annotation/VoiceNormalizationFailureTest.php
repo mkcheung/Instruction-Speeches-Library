@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\QuotaService;
 use App\Services\Voice\FfmpegVoiceNoteProcessor;
 use App\Support\ScratchFiles;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Process;
@@ -18,11 +17,9 @@ use Illuminate\Support\Str;
 
 function normalizationFailureFixture(): array
 {
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     // 20 bytes reserved by this note, plus 100 held elsewhere: a double release shows up as 80, not a clamped 0.
-    $coach = User::factory()->create(['storage_bytes_used' => 120]);
-    $coach->assignRole('coach');
+    $coach = User::factory()->coach()->create(['storage_bytes_used' => 120]);
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->accepted()->create(['speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $coach->id, 'status' => 'in_progress']);
     $temporary = 'voice-uploads/'.Str::uuid().'/source';
@@ -78,7 +75,6 @@ function expectNormalizationUntouched(User $coach, SpeechAsset $asset, Annotatio
 }
 
 it('settles a processing note once: asset and transcript failed, objects and ledger cleared, reservation released once', function (string $entry, string $code, string $detail) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, , $asset, $annotation, $temporary, $candidate] = normalizationFailureFixture();
 
@@ -99,7 +95,6 @@ it('settles a processing note once: asset and transcript failed, objects and led
 })->with('normalization failure entries');
 
 it('leaves an asset a purge has claimed untouched', function (string $entry) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, , $asset, $annotation, $temporary, $candidate] = normalizationFailureFixture();
     SpeechAsset::query()->whereKey($asset->id)->update(['purge_claim_id' => (string) Str::uuid(), 'updated_at' => now()->subHours(3)]);
@@ -110,7 +105,6 @@ it('leaves an asset a purge has claimed untouched', function (string $entry) {
 })->with('normalization failure entries');
 
 it('ignores a temporary path it does not own', function (string $entry) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, , $asset, $annotation, $temporary, $candidate] = normalizationFailureFixture();
 
@@ -120,7 +114,6 @@ it('ignores a temporary path it does not own', function (string $entry) {
 })->with(['processor', 'backstop']);
 
 it('fails the transcript only while it is still in flight', function (string $entry, string $code, string $detail, string $before, string $after) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, , $asset, $annotation, $temporary] = normalizationFailureFixture();
     $annotation->update(['transcript_status' => $before]);
@@ -134,7 +127,6 @@ it('fails the transcript only while it is still in flight', function (string $en
 ]);
 
 it('skips the release when the reviewer is gone but still fails and cleans the asset', function (string $entry) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $review, $asset, , $temporary] = normalizationFailureFixture();
     Review::query()->whereKey($review->id)->delete();
@@ -149,7 +141,6 @@ it('skips the release when the reviewer is gone but still fails and cleans the a
 })->with('normalization failure entries');
 
 it('keeps the ledger when an object cannot be deleted', function (string $entry) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, , $asset, , $temporary, $candidate] = normalizationFailureFixture();
     $disk = Mockery::mock(Filesystem::class);
@@ -168,7 +159,6 @@ it('keeps the ledger when an object cannot be deleted', function (string $entry)
 })->with('normalization failure entries');
 
 it('clears the transcript failure code when it fails the transcript', function (string $entry) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, , $asset, $annotation, $temporary] = normalizationFailureFixture();
     $annotation->update(['transcript_failure_code' => 'voice_transcription_failed']);
@@ -180,7 +170,6 @@ it('clears the transcript failure code when it fails the transcript', function (
 })->with('normalization failure entries');
 
 it('leaves the ledger alone if the asset left failed during cleanup', function (string $entry) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, , $asset, , $temporary] = normalizationFailureFixture();
     $disk = Mockery::mock(Filesystem::class);
@@ -198,7 +187,6 @@ it('leaves the ledger alone if the asset left failed during cleanup', function (
 })->with('normalization failure entries');
 
 it('the reconcile sweep skips a note a purge claimed after the sweep selected it', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, , $asset, $annotation, $temporary] = normalizationFailureFixture();
     $stamped = false;

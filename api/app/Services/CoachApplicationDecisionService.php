@@ -16,7 +16,7 @@ use Throwable;
 
 /**
  * STEP-12-FROZEN-CONTRACT.md §3: the ONE place a coach application is
- * approved or rejected — used by both the (future) admin API surface and
+ * approved or rejected (and, since Tier 2 #29, claimed for review) — used by both the (future) admin API surface and
  * every Filament action, so "coach approval routes through
  * RoleAssignmentService::assign(), never a direct assignRole()" holds no
  * matter which UI triggers it.
@@ -55,14 +55,7 @@ class CoachApplicationDecisionService
     private function decide(string $outcome, User $admin, CoachApplication $application, ?string $reason): void
     {
         DB::transaction(function () use ($outcome, $admin, $application, $reason): void {
-            $this->roles->acquireAdminRosterLock();
-
-            // Fresh actor (roles read after the roster wait), no actor-row lock.
-            $actor = User::query()->findOrFail($admin->id);
-            $applicant = User::query()->whereKey($application->user_id)->lockForUpdate()->firstOrFail();
-            $locked = CoachApplication::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
-
-            Gate::forUser($actor)->authorize('role.assign', $applicant);
+            [$actor, $applicant, $locked] = $this->lockAndAuthorize($admin, $application);
 
             if ($locked->status === $outcome) {
                 return;
@@ -130,7 +123,71 @@ class CoachApplicationDecisionService
             });
         });
 
-        // Keep a caller-held model in step with the committed winner.
+        $this->syncCallerModel($application);
+    }
+
+    /**
+     * Tier 2 #29 (PLAN-COACH-APPLICATION-REVIEW-PAGE.md §14): the explicit
+     * admin "Start review" claim, `submitted -> under_review`. Same lock
+     * order and fresh-actor `role.assign` re-check as `decide()`, so a stale
+     * page cannot overwrite an `approved`/`rejected`/`withdrawn` row with
+     * `under_review` (the model's `beginReview()` alone would save the
+     * caller's in-memory snapshot). Repeating it is a no-op; any other
+     * status is a 409. Audited; deliberately no applicant notification.
+     */
+    public function beginReview(User $admin, CoachApplication $application): void
+    {
+        DB::transaction(function () use ($admin, $application): void {
+            [$actor, , $locked] = $this->lockAndAuthorize($admin, $application);
+
+            if ($locked->status === 'under_review') {
+                return;
+            }
+
+            abort_unless(
+                $locked->status === 'submitted',
+                Response::HTTP_CONFLICT,
+                "CoachApplication#{$locked->id}: cannot start review from status \"{$locked->status}\".",
+            );
+
+            $locked->beginReview();
+
+            AuditLog::record(
+                action: AuditAction::COACH_APPLICATION_REVIEW_STARTED,
+                actorId: $actor->id,
+                subjectType: CoachApplication::class,
+                subjectId: $locked->id,
+                metadata: ['applicant_id' => $locked->user_id],
+            );
+        });
+
+        $this->syncCallerModel($application);
+    }
+
+    /**
+     * The shared preamble, inside the caller's transaction: `admin_roster`
+     * -> fresh actor (roles read after the roster wait, no actor-row lock)
+     * -> locked applicant -> locked application, then `role.assign`
+     * re-authorized on those fresh rows.
+     *
+     * @return array{User, User, CoachApplication} actor, applicant, locked application
+     */
+    private function lockAndAuthorize(User $admin, CoachApplication $application): array
+    {
+        $this->roles->acquireAdminRosterLock();
+
+        $actor = User::query()->findOrFail($admin->id);
+        $applicant = User::query()->whereKey($application->user_id)->lockForUpdate()->firstOrFail();
+        $locked = CoachApplication::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
+
+        Gate::forUser($actor)->authorize('role.assign', $applicant);
+
+        return [$actor, $applicant, $locked];
+    }
+
+    /** Keep a caller-held model in step with the committed row. */
+    private function syncCallerModel(CoachApplication $application): void
+    {
         $application->setRawAttributes(
             CoachApplication::query()->whereKey($application->id)->firstOrFail()->getAttributes(),
             true,

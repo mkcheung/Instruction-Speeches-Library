@@ -9,10 +9,10 @@ import { connectionApi } from '@/features/connection/connectionApi'
 import { clearCookies, renderWithProviders } from '@/test/renderWithProviders'
 import { friendsResponse, makeFriend } from '@/test/friendsFixtures'
 import type { Friend } from '@/features/connection/types'
+import { jsonResponse as json } from '@/test/fetchStub'
 
 const alice = makeFriend({ connection_id: 15, person: { id: 8, name: 'Alice Example', username: 'alice', avatar_url: '/alice.jpg' }, requested_at: '2026-01-01', connected_at: '2026-01-02', note: 'Hello from rehearsal' })
 const bob = makeFriend({ ...alice, connection_id: 16, person: { id: 9, name: 'Bob Example', username: 'bob', avatar_url: null }, mutual_friends_count: 0 })
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const list = (friends: Friend[] = [alice], total = friends.length, cursor: string | null = null) => json(friendsResponse(friends, { total, next_cursor: cursor }))
 const people = (friends: Friend[] = [alice], cursor: string | null = null) => json({ people: friends.map(({ person: { id, name, avatar_url }, mutual_friends_count }) => ({ person: { id, name, avatar_url }, mutual_friends_count })), meta: { next_cursor: cursor } })
 

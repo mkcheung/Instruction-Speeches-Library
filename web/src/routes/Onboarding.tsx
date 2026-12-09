@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { FormField } from '@/components/ui/form-field'
 import { FieldMessage, FormBanner } from '@/components/ui/form-message'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { FullPageSpinner } from '@/components/ui/full-page-spinner'
 import { AvatarCropper } from '@/components/onboarding/AvatarCropper'
 import { applyServerErrors, extractServerErrorMessage } from '@/lib/applyServerErrors'
 import {
@@ -42,11 +43,7 @@ export default function Onboarding() {
   const [searchParams] = useSearchParams()
 
   if (isLoading || !status) {
-    return (
-      <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
-        Loading…
-      </div>
-    )
+    return <FullPageSpinner />
   }
 
   /**

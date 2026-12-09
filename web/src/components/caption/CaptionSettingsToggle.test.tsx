@@ -1,15 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { createTestStore, clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf, methodOf, bodyOf } from '@/test/fetchStub'
 import { CaptionSettingsToggle } from '@/components/caption/CaptionSettingsToggle'
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore()}>{children}</Provider>
-}
+const wrapper = storeWrapper()
 
 /**
  * captions-settings gap fix. Owner-gating itself is enforced by the
@@ -104,9 +100,7 @@ describe('CaptionSettingsToggle', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const store = createTestStore()
-    function LocalWrapper({ children }: { children: ReactNode }) {
-      return <Provider store={store}>{children}</Provider>
-    }
+    const LocalWrapper = storeWrapper({ store })
 
     function Harness() {
       useGetCaptionsQuery({ speechId: 1 })

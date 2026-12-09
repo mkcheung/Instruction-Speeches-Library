@@ -2,10 +2,7 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * PLAN-ADMIN-DASHBOARD.md §5.5 names three verbs, not two: "a required
@@ -53,19 +50,9 @@ use Illuminate\Notifications\Notification;
  * `user.deleted` case — frontend, tracked separately, same as
  * `AccountSuspended`'s `user.suspended`.
  */
-class AccountDeleted extends Notification implements ShouldQueue
+class AccountDeleted extends AppNotification
 {
-    use Queueable;
-
     public function __construct(private readonly string $reason) {}
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail', 'database'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
@@ -74,14 +61,6 @@ class AccountDeleted extends Notification implements ShouldQueue
             ->line('An administrator has deleted your account. You have been signed out and cannot sign in again.')
             ->line("Reason given: {$this->reason}")
             ->line('This is reversible for a limited grace period: nothing has been erased, and your speeches, commentary and connections are all still here. If you believe this was a mistake, reply to this message and an administrator will review it.');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
-        return $this->toDatabase($notifiable);
     }
 
     /**

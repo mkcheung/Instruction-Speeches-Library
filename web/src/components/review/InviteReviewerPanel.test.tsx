@@ -3,10 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { InviteReviewerPanel } from './InviteReviewerPanel'
 import { clearCookies, renderWithProviders } from '@/test/renderWithProviders'
-
-function json(body: unknown) {
-  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
-}
+import { jsonResponse as json } from '@/test/fetchStub'
 
 function directoryApi() {
   const searches: URL[] = []

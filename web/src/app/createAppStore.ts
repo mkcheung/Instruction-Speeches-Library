@@ -1,4 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit'
+import { combineSlices, configureStore } from '@reduxjs/toolkit'
 import { authApi } from '@/features/auth/authApi'
 import { authSessionReducer, type AuthSessionState } from '@/features/auth/authSession'
 import { createAuthSessionMiddleware } from '@/features/auth/authSessionMiddleware'
@@ -24,6 +24,11 @@ export const privateApis = [
   captionApi, transcriptApi, reportApi, privacyApi, coachApplicationApi, connectionApi,
 ] as const
 
+/** State key order matches the former hand-written map: authSession, each API, connectionSession. */
+const rootReducer = combineSlices(
+  { authSession: authSessionReducer }, authApi, ...privateApis, { connectionSession: connectionSessionReducer },
+)
+
 interface CreateAppStoreOptions {
   /** Seed an accepted identity (test fixtures; see `acceptedAuthSessionState`). */
   authSession?: AuthSessionState
@@ -39,42 +44,14 @@ interface CreateAppStoreOptions {
  */
 export function createAppStore({ authSession, autoBatch = true, broadcast = broadcastAuthChange }: CreateAppStoreOptions = {}) {
   return configureStore({
-    reducer: {
-      authSession: authSessionReducer,
-      [authApi.reducerPath]: authApi.reducer,
-      [profileApi.reducerPath]: profileApi.reducer,
-      [speechApi.reducerPath]: speechApi.reducer,
-      [reviewApi.reducerPath]: reviewApi.reducer,
-      [notificationApi.reducerPath]: notificationApi.reducer,
-      [annotationApi.reducerPath]: annotationApi.reducer,
-      [essayApi.reducerPath]: essayApi.reducer,
-      [captionApi.reducerPath]: captionApi.reducer,
-      [transcriptApi.reducerPath]: transcriptApi.reducer,
-      [reportApi.reducerPath]: reportApi.reducer,
-      [privacyApi.reducerPath]: privacyApi.reducer,
-      [coachApplicationApi.reducerPath]: coachApplicationApi.reducer,
-      [connectionApi.reducerPath]: connectionApi.reducer,
-      connectionSession: connectionSessionReducer,
-    },
+    reducer: rootReducer,
     preloadedState: authSession ? { authSession } : undefined,
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().concat(
         createAuthSessionMiddleware({ authApi, privateApis, broadcast }),
         connectionSessionMiddleware,
         commentaryPreferenceSession,
-        authApi.middleware,
-        profileApi.middleware,
-        speechApi.middleware,
-        reviewApi.middleware,
-        notificationApi.middleware,
-        annotationApi.middleware,
-        essayApi.middleware,
-        captionApi.middleware,
-        transcriptApi.middleware,
-        reportApi.middleware,
-        privacyApi.middleware,
-        coachApplicationApi.middleware,
-        connectionApi.middleware,
+        ...[authApi, ...privateApis].map((api) => api.middleware),
       ),
     enhancers: (getDefaultEnhancers) => getDefaultEnhancers({ autoBatch }),
   })

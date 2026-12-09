@@ -4,7 +4,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
 use App\Policies\SpeechPolicy;
-use Database\Seeders\RoleSeeder;
 
 /**
  * The frozen STEP-09 backend contract §1: new SpeechPolicy methods, not
@@ -104,20 +103,16 @@ it('readCaptions denies a stranger', function () {
 });
 
 it('readCaptions denies an unrelated admin via a direct policy call (no Gate::before shortcut)', function () {
-    $this->seed(RoleSeeder::class);
     $owner = User::factory()->create();
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
     $speech = Speech::factory()->for($owner)->create();
 
     expect((new SpeechPolicy)->readCaptions($admin, $speech))->toBeFalse();
 });
 
 it('caption.readCaptions falls through Gate::before for an admin via the HTTP-level Gate check', function () {
-    $this->seed(RoleSeeder::class);
     $owner = User::factory()->create();
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
     $speech = Speech::factory()->for($owner)->create();
 
     expect($admin->can('caption.readCaptions', $speech))->toBeTrue();
@@ -135,10 +130,8 @@ it('updateCaptions grants only the owner, never a reviewer', function () {
 });
 
 it('caption.update falls through Gate::before for an admin (ownership-only, no admin override)', function () {
-    $this->seed(RoleSeeder::class);
     $owner = User::factory()->create();
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
     $speech = Speech::factory()->for($owner)->create();
 
     expect($admin->can('caption.update', $speech))->toBeFalse();

@@ -22,18 +22,7 @@ class ReviewResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'status' => $this->status,
-            'invitation_message' => $this->invitation_message,
-            'allow_preview' => $this->allow_preview,
-            'prior_commentary_shared' => $this->prior_commentary_shared,
-            'invited_at' => $this->invited_at,
-            'responded_at' => $this->responded_at,
-            'first_published_at' => $this->first_published_at,
-            'last_published_at' => $this->last_published_at,
-            'last_transition_at' => $this->last_transition_at,
-            'revoked_at' => $this->revoked_at,
-            'revocation_reason' => $this->revocation_reason,
+            ...$this->lifecycleFields(),
             'speech' => $this->whenLoaded('speech', fn () => $this->speech === null ? null : [
                 'id' => $this->speech->id,
                 'ulid' => $this->speech->ulid,
@@ -65,6 +54,30 @@ class ReviewResource extends JsonResource
             // anonymized-but-not-null user row. Render it the same as a
             // genuinely null one rather than leaking blank/empty fields.
             'reviewer' => $this->when($this->relationLoaded('reviewer'), fn () => ReviewerIdentityFields::fromUser($this->reviewer)),
+        ];
+    }
+
+    /**
+     * The review lifecycle fields every review payload leads with, in
+     * contract order — shared with ReviewRosterResource.
+     *
+     * @return array<string, mixed>
+     */
+    protected function lifecycleFields(): array
+    {
+        return [
+            'id' => $this->id,
+            'status' => $this->status,
+            'invitation_message' => $this->invitation_message,
+            'allow_preview' => $this->allow_preview,
+            'prior_commentary_shared' => $this->prior_commentary_shared,
+            'invited_at' => $this->invited_at,
+            'responded_at' => $this->responded_at,
+            'first_published_at' => $this->first_published_at,
+            'last_published_at' => $this->last_published_at,
+            'last_transition_at' => $this->last_transition_at,
+            'revoked_at' => $this->revoked_at,
+            'revocation_reason' => $this->revocation_reason,
         ];
     }
 }

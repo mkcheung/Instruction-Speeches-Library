@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf } from '@/test/fetchStub'
 import { useCaptionsJob } from '@/hooks/useCaptionsJob'
 import type { Captions } from '@/features/caption/types'
@@ -13,9 +11,7 @@ function captionsPayload(status: Captions['status']) {
   }
 }
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore()}>{children}</Provider>
-}
+const wrapper = storeWrapper()
 
 /**
  * §33/`useCaptionsJob.ts`: `desiredPollingInterval` must treat every

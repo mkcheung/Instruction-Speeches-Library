@@ -2,7 +2,6 @@
 
 use App\Models\Connection;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 
 it('rejects a self-connection over HTTP without creating a connection', function () {
     $user = User::factory()->create(['first_name' => 'Connection', 'last_name' => 'Participant', 'username' => 'connection-'.uniqid()]);
@@ -41,13 +40,9 @@ it('rejects accepting a row that belongs to someone else', function () {
 });
 
 it('blocks and denies an admin from blocking on behalf of others', function () {
-    $this->seed(RoleSeeder::class);
-    $a = User::factory()->create(['first_name' => 'Connection', 'last_name' => 'Participant', 'username' => 'connection-'.uniqid()]);
-    $a->assignRole('member');
-    $b = User::factory()->create(['first_name' => 'Connection', 'last_name' => 'Participant', 'username' => 'connection-'.uniqid()]);
-    $b->assignRole('member');
-    $admin = User::factory()->create(['first_name' => 'Connection', 'last_name' => 'Participant', 'username' => 'connection-'.uniqid()]);
-    $admin->assignRole('admin');
+    $a = User::factory()->member()->create(['first_name' => 'Connection', 'last_name' => 'Participant', 'username' => 'connection-'.uniqid()]);
+    $b = User::factory()->member()->create(['first_name' => 'Connection', 'last_name' => 'Participant', 'username' => 'connection-'.uniqid()]);
+    $admin = User::factory()->admin()->create(['first_name' => 'Connection', 'last_name' => 'Participant', 'username' => 'connection-'.uniqid()]);
 
     $this->actingAs($a)->postJson('/api/connections', ['user_id' => $b->id])->assertCreated();
     $aRow = Connection::query()->where('owner_id', $a->id)->where('peer_id', $b->id)->firstOrFail();
@@ -135,7 +130,6 @@ it('rejects an unrecognized state query param', function () {
 });
 
 it('excludes promoted administrative peers before legacy list pagination', function (string $state) {
-    $this->seed(RoleSeeder::class);
     // Legacy readers must still return unnamed, roleless non-admin peers.
     $viewer = User::factory()->create();
     $visiblePeers = User::factory()->count(21)->create();
@@ -174,7 +168,6 @@ it('excludes promoted administrative peers before legacy list pagination', funct
 })->with(['accepted', 'pending']);
 
 it('denies fresh administrative actors from every legacy list despite cached roles', function (array $roles) {
-    $this->seed(RoleSeeder::class);
     $viewer = User::factory()->create();
     $viewer->load('roles');
     // Promote through another model so the authenticated object's loaded

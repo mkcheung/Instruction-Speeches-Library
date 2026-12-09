@@ -6,7 +6,6 @@ use App\Models\Speech;
 use App\Models\SpeechAsset;
 use App\Models\User;
 use App\Services\QuotaService;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -90,11 +89,8 @@ it('does not touch a transcode still within its reconcile window', function () {
  */
 it('releases quota for a hung voice-note normalization, resolving the reviewer under the lock', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
-    $reviewer = User::factory()->create(['storage_bytes_used' => 5_000_000, 'quota_bytes' => 100_000_000]);
-    $reviewer->assignRole('coach');
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $reviewer = User::factory()->coach()->create(['storage_bytes_used' => 5_000_000, 'quota_bytes' => 100_000_000]);
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->accepted()->create(['speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $reviewer->id, 'status' => 'in_progress']);
 
@@ -115,11 +111,8 @@ it('releases quota for a hung voice-note normalization, resolving the reviewer u
 
 it('reconciles quota for a ready voice note whose temporary reservation was never cleared, resolving the reviewer under the lock', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
-    $reviewer = User::factory()->create(['storage_bytes_used' => 5_000_000, 'quota_bytes' => 100_000_000]);
-    $reviewer->assignRole('coach');
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $reviewer = User::factory()->coach()->create(['storage_bytes_used' => 5_000_000, 'quota_bytes' => 100_000_000]);
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->accepted()->create(['speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $reviewer->id, 'status' => 'in_progress']);
 

@@ -7,7 +7,6 @@ use App\Models\SpeechAsset;
 use App\Models\User;
 use App\Policies\AnnotationPolicy;
 use App\Policies\ReviewPolicy;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Str;
 
 /**
@@ -56,16 +55,13 @@ function readyAnnotationTestVideo(Speech $speech): void
 
 function speakerAndCoach(): array
 {
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     return [$speaker, $reviewer];
 }
 
 it('creates an annotation and is idempotent on client_uuid for the caller\'s own review', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $clientUuid = (string) Str::uuid();
@@ -92,7 +88,6 @@ it('creates an annotation and is idempotent on client_uuid for the caller\'s own
 });
 
 it('rejects a create once the review already has 200 live annotations', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
 
@@ -110,13 +105,9 @@ it('rejects a create once the review already has 200 live annotations', function
 });
 
 it('derives the caller\'s own review server-side and never accepts a review_id, so a reviewer cannot target a peer\'s review', function () {
-    $this->seed(RoleSeeder::class);
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewerA = User::factory()->create();
-    $reviewerA->assignRole('coach');
-    $reviewerB = User::factory()->create();
-    $reviewerB->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewerA = User::factory()->coach()->create();
+    $reviewerB = User::factory()->coach()->create();
 
     $speech = Speech::factory()->for($speaker)->create();
     $reviewA = acceptedInProgressReview($speaker, $reviewerA, $speech);
@@ -139,10 +130,8 @@ it('derives the caller\'s own review server-side and never accepts a review_id, 
 });
 
 it('404s a write from a reviewer who holds no review at all on the target speech', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
-    $stranger = User::factory()->create();
-    $stranger->assignRole('coach');
+    $stranger = User::factory()->coach()->create();
 
     $review = acceptedInProgressReview($speaker, $reviewer);
 
@@ -156,7 +145,6 @@ it('404s a write from a reviewer who holds no review at all on the target speech
 });
 
 it('returns 409 with conflictSource "self" and the current record on a lock_version mismatch', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $annotation = Annotation::factory()->for($review)->draft()->create(['lock_version' => 0, 'body' => 'original']);
@@ -175,7 +163,6 @@ it('returns 409 with conflictSource "self" and the current record on a lock_vers
 });
 
 it('conflictSource is always the literal string "self" for annotations, never any other value', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $annotation = Annotation::factory()->for($review)->draft()->create(['lock_version' => 3]);
@@ -195,7 +182,6 @@ it('a 409 conflict on a voice annotation still reports its voice field, never nu
     // path did), so AnnotationResource — which keys `voice` off
     // relationLoaded('audioAsset') — rendered `current.voice: null` for a
     // real, live voice annotation on a lock_version conflict.
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $voiceAsset = SpeechAsset::factory()->for($review->speech)->voiceNote()->create(['status' => 'ready']);
@@ -216,7 +202,6 @@ it('a 409 conflict on a voice annotation still reports its voice field, never nu
 });
 
 it('applies the change and increments lock_version on a matching lock_version', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $annotation = Annotation::factory()->for($review)->draft()->create(['lock_version' => 0, 'start_seconds' => 10.0]);
@@ -233,7 +218,6 @@ it('applies the change and increments lock_version on a matching lock_version', 
 });
 
 it('delete-then-recreate with the same client_uuid succeeds as a new live row and does not collide with the tombstone', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $clientUuid = (string) Str::uuid();
@@ -264,7 +248,6 @@ it('delete-then-recreate with the same client_uuid succeeds as a new live row an
 });
 
 it('delete decrements annotations_count, and published_annotations_count too when the row was published', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $published = Annotation::factory()->for($review)->create(['published_at' => now()]);
@@ -279,10 +262,8 @@ it('delete decrements annotations_count, and published_annotations_count too whe
 });
 
 it('a reviewer cannot update or delete another reviewer\'s annotation, even by guessing its id', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewerA] = speakerAndCoach();
-    $reviewerB = User::factory()->create();
-    $reviewerB->assignRole('coach');
+    $reviewerB = User::factory()->coach()->create();
 
     $reviewA = acceptedInProgressReview($speaker, $reviewerA);
     $reviewB = acceptedInProgressReview($speaker, $reviewerB, Speech::factory()->for($speaker)->create());
@@ -301,7 +282,6 @@ it('a reviewer cannot update or delete another reviewer\'s annotation, even by g
 });
 
 it('clearAnnotations empties the set and leaves the review, the access grant and the acceptance record intact', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     Annotation::factory()->for($review)->create(['published_at' => now()]);
@@ -324,10 +304,8 @@ it('clearAnnotations empties the set and leaves the review, the access grant and
 });
 
 it('a stranger cannot clear a review they don\'t own', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
-    $stranger = User::factory()->create();
-    $stranger->assignRole('coach');
+    $stranger = User::factory()->coach()->create();
 
     $review = acceptedInProgressReview($speaker, $reviewer);
 
@@ -336,7 +314,6 @@ it('a stranger cannot clear a review they don\'t own', function () {
 });
 
 it('publish publishes only the caller\'s live drafts and returns the delta for this call, zero on a rerun', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     Annotation::factory()->for($review)->draft()->create();
@@ -362,7 +339,6 @@ it('publish publishes only the caller\'s live drafts and returns the delta for t
 });
 
 it('publish-additions: a later draft on an already-published review is picked up on the next publish call', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $review->update(['status' => 'published', 'first_published_at' => now()->subDay(), 'last_published_at' => now()->subDay()]);
@@ -376,7 +352,6 @@ it('publish-additions: a later draft on an already-published review is picked up
 });
 
 it('transitions accepted to in_progress on the first annotation only', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedReview($speaker, $reviewer); // status stays 'accepted'
     expect($review->status)->toBe('accepted');
@@ -400,7 +375,6 @@ it('transitions accepted to in_progress on the first annotation only', function 
 });
 
 it('returns 410 Gone (not 404) for a soft-deleted speech, across every annotation route', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $annotation = Annotation::factory()->for($review)->draft()->create();
@@ -429,7 +403,6 @@ it('returns 410 Gone (not 404) for a soft-deleted speech, across every annotatio
 });
 
 it('still returns a plain 404, not 410, for a speech id that never existed at all', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $neverExisted = Speech::query()->max('id') + 1000;
@@ -442,10 +415,8 @@ it('still returns a plain 404, not 410, for a speech id that never existed at al
 });
 
 it('404s an admin write attempt when the admin holds no review at all (the ordinary, expected case)', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
 
     $review = acceptedInProgressReview($speaker, $reviewer);
     $annotation = Annotation::factory()->for($review)->draft()->create();
@@ -482,10 +453,8 @@ it('404s an admin write attempt when the admin holds no review at all (the ordin
  * `$review->reviewer_id === $admin->id` is forced true here.
  */
 it('the categorical "admin never acts as a reviewer" rule holds for every STEP-07 ability even if a review row is forced under an admin id', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
 
     $review = acceptedInProgressReview($speaker, $reviewer);
     $review->update(['reviewer_id' => $admin->id]); // forced, contrived
@@ -522,7 +491,6 @@ it('the categorical "admin never acts as a reviewer" rule holds for every STEP-0
 });
 
 it('a revoked reviewer can no longer write annotations even though status still reads in_progress', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = speakerAndCoach();
     $review = acceptedInProgressReview($speaker, $reviewer);
     $review->update(['revoked_at' => now()]);
@@ -542,10 +510,8 @@ it('a revoked reviewer can no longer write annotations even though status still 
  * of defect is structurally invisible here without an explicit bound.
  */
 it('rejects a start_seconds beyond the column domain with 422, not a database error', function () {
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $reviewer = User::factory()->coach()->create();
     $review = acceptedInProgressReview($speaker, $reviewer);
 
     $this->actingAs($reviewer)
@@ -561,10 +527,8 @@ it('rejects a start_seconds beyond the column domain with 422, not a database er
 });
 
 it('returns the voice payload, not a text-shaped one, on an idempotent re-post of a voice annotation', function () {
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = acceptedInProgressReview($speaker, $reviewer, $speech);
 

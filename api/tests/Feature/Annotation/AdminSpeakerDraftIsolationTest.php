@@ -4,7 +4,6 @@ use App\Models\Annotation;
 use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 
 /**
  * §8.5: "the speaker must never see a coach's drafts" — a property of
@@ -22,8 +21,7 @@ function adminSpeakerFixture(string $ownerRole): array
 {
     $owner = User::factory()->create();
     $owner->assignRole($ownerRole);
-    $coach = User::factory()->create();
-    $coach->assignRole('coach');
+    $coach = User::factory()->coach()->create();
 
     $speech = Speech::factory()->for($owner)->create();
     $review = Review::factory()->accepted()->create([
@@ -41,7 +39,6 @@ function adminSpeakerFixture(string $ownerRole): array
 }
 
 it('does not leak a coach\'s unpublished drafts to the speaker, whatever role the speaker holds', function (string $ownerRole) {
-    $this->seed(RoleSeeder::class);
     [$owner, $speech, $review] = adminSpeakerFixture($ownerRole);
 
     $response = $this->actingAs($owner)->withHeader('Accept', 'application/json')
@@ -52,7 +49,6 @@ it('does not leak a coach\'s unpublished drafts to the speaker, whatever role th
 })->with(['member', 'admin']);
 
 it('does not leak a coach\'s unpublished essay to the speaker, whatever role the speaker holds', function (string $ownerRole) {
-    $this->seed(RoleSeeder::class);
     [$owner, $speech, $review] = adminSpeakerFixture($ownerRole);
 
     $response = $this->actingAs($owner)->withHeader('Accept', 'application/json')
@@ -64,11 +60,9 @@ it('does not leak a coach\'s unpublished essay to the speaker, whatever role the
 })->with(['member', 'admin']);
 
 it('still lets an admin moderate another user\'s speech, drafts included', function () {
-    $this->seed(RoleSeeder::class);
     [, $speech, $review] = adminSpeakerFixture('member');
 
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
 
     $annotations = $this->actingAs($admin)->withHeader('Accept', 'application/json')
         ->getJson("/api/speeches/{$speech->id}/annotations?review_id={$review->id}");

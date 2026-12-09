@@ -2,9 +2,6 @@
 
 namespace App\Exceptions;
 
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -14,12 +11,10 @@ use Symfony\Component\HttpFoundation\Response;
  * exception's existence (and this file's own unit test calling the service
  * directly) is itself the acceptance criterion, not just plumbing.
  */
-class SelfReviewNotPermittedException extends RuntimeException
+class SelfReviewNotPermittedException extends JsonMessageException
 {
-    public function render(Request $request): JsonResponse
+    protected function status(): int
     {
-        return new JsonResponse([
-            'message' => $this->getMessage(),
-        ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        return Response::HTTP_UNPROCESSABLE_ENTITY;
     }
 }

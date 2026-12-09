@@ -5,7 +5,6 @@ use App\Models\Report;
 use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 
 /**
  * STEP-11-FROZEN-CONTRACT.md §1: `POST /api/reports`. Authorization reuses
@@ -13,9 +12,7 @@ use Database\Seeders\RoleSeeder;
  * target is authorized via view-access to its parent Speech.
  */
 it('lets a speech owner report their own speech and writes an audit entry', function () {
-    $this->seed(RoleSeeder::class);
-    $owner = User::factory()->create();
-    $owner->assignRole('member');
+    $owner = User::factory()->member()->create();
     $speech = Speech::factory()->for($owner)->create();
 
     $response = $this->actingAs($owner)->postJson('/api/reports', [
@@ -32,11 +29,8 @@ it('lets a speech owner report their own speech and writes an audit entry', func
 });
 
 it('lets an accepted reviewer report the review (annotation set) they can view', function () {
-    $this->seed(RoleSeeder::class);
-    $owner = User::factory()->create();
-    $owner->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $owner = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($owner)->create();
     $review = Review::factory()->accepted()->create([
         'speech_id' => $speech->id, 'reviewer_id' => $reviewer->id, 'speech_owner_id' => $owner->id, 'status' => 'in_progress',
@@ -53,11 +47,8 @@ it('lets an accepted reviewer report the review (annotation set) they can view',
 });
 
 it('rejects a report for a speech the reporter cannot view', function () {
-    $this->seed(RoleSeeder::class);
-    $owner = User::factory()->create();
-    $owner->assignRole('member');
-    $stranger = User::factory()->create();
-    $stranger->assignRole('member');
+    $owner = User::factory()->member()->create();
+    $stranger = User::factory()->member()->create();
     $speech = Speech::factory()->for($owner)->create();
 
     $this->actingAs($stranger)->postJson('/api/reports', [
@@ -68,9 +59,7 @@ it('rejects a report for a speech the reporter cannot view', function () {
 });
 
 it('rejects an unsupported reportable_type with 422', function () {
-    $this->seed(RoleSeeder::class);
-    $user = User::factory()->create();
-    $user->assignRole('member');
+    $user = User::factory()->member()->create();
 
     $this->actingAs($user)->postJson('/api/reports', [
         'reportable_type' => 'user',
@@ -80,9 +69,7 @@ it('rejects an unsupported reportable_type with 422', function () {
 });
 
 it('lists reports oldest-open-first via reports:list', function () {
-    $this->seed(RoleSeeder::class);
-    $reporter = User::factory()->create();
-    $reporter->assignRole('member');
+    $reporter = User::factory()->member()->create();
     $speech = Speech::factory()->create();
 
     $older = Report::factory()->create(['reportable_id' => $speech->id, 'reporter_id' => $reporter->id, 'state' => 'open', 'created_at' => now()->subDays(2)]);

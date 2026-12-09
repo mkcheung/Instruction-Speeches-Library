@@ -2,7 +2,6 @@
 
 use App\Models\Connection;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -16,14 +15,9 @@ use Illuminate\Support\Facades\Gate;
  * `$mustFallThrough` entry.
  */
 it('an admin is denied connection.block, unlike an ordinary party to the connection', function () {
-    $this->seed(RoleSeeder::class);
-
-    $a = User::factory()->create();
-    $a->assignRole('member');
-    $b = User::factory()->create();
-    $b->assignRole('member');
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $a = User::factory()->member()->create();
+    $b = User::factory()->member()->create();
+    $admin = User::factory()->admin()->create();
 
     $connection = Connection::factory()->create(['owner_id' => $a->id, 'peer_id' => $b->id]);
 
@@ -40,14 +34,9 @@ it('an admin is denied connection.block, unlike an ordinary party to the connect
 });
 
 it('a stranger to the connection is denied connection.block', function () {
-    $this->seed(RoleSeeder::class);
-
-    $a = User::factory()->create();
-    $a->assignRole('member');
-    $b = User::factory()->create();
-    $b->assignRole('member');
-    $stranger = User::factory()->create();
-    $stranger->assignRole('member');
+    $a = User::factory()->member()->create();
+    $b = User::factory()->member()->create();
+    $stranger = User::factory()->member()->create();
 
     $connection = Connection::factory()->create(['owner_id' => $a->id, 'peer_id' => $b->id]);
 

@@ -10,16 +10,13 @@ use App\Models\User;
 use App\Services\QuotaService;
 use App\Services\StorageObjectRemover;
 use App\Services\Voice\EraseReviewerVoiceNotes;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 function voicePurgeFixture(string $caller, string $status = 'ready'): array
 {
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $coach = User::factory()->create(['storage_bytes_used' => 120]);
-    $coach->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $coach = User::factory()->coach()->create(['storage_bytes_used' => 120]);
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->accepted()->create(['speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $coach->id, 'status' => 'in_progress']);
     $temporary = 'voice-uploads/'.Str::uuid().'/source';
@@ -89,7 +86,6 @@ function bindFailingVoicePurgeRemover(): void
 dataset('voice purge callers', ['purge asset', 'purge deleted note', 'erase reviewer']);
 
 it('reuses an existing purge claim id', function (string $caller) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation] = voicePurgeFixture($caller);
     SpeechAsset::query()->whereKey($asset->id)->update(['purge_claim_id' => 'pre-existing-claim']);
@@ -103,7 +99,6 @@ it('reuses an existing purge claim id', function (string $caller) {
 })->with('voice purge callers');
 
 it('reads the bytes to release at finalize, except the deleted-note purge, which reads them at claim', function (string $caller, int $expected) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation] = voicePurgeFixture($caller);
     bindInterleavingVoicePurgeRemover($asset->id, ['temporary_byte_size' => null]);
@@ -118,7 +113,6 @@ it('reads the bytes to release at finalize, except the deleted-note purge, which
 ]);
 
 it('stamps the claim and the caller\'s status before deleting, and keeps the row when deletion fails', function (string $caller, string $initial, string $status, ?string $code, ?string $detail, string $message) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation] = voicePurgeFixture($caller, $initial);
     bindFailingVoicePurgeRemover();
@@ -142,7 +136,6 @@ it('stamps the claim and the caller\'s status before deleting, and keeps the row
 ]);
 
 it('a hard purge without a reviewer id refunds the recorded purge reviewer', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset] = voicePurgeFixture('purge asset');
     SpeechAsset::query()->whereKey($asset->id)->update(['purge_reviewer_id' => $coach->id]);
@@ -153,7 +146,6 @@ it('a hard purge without a reviewer id refunds the recorded purge reviewer', fun
 });
 
 it('releases the bytes once across two runs', function (string $caller) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation] = voicePurgeFixture($caller);
 
@@ -165,7 +157,6 @@ it('releases the bytes once across two runs', function (string $caller) {
 })->with('voice purge callers');
 
 it('finalizes only while its claim still owns the row', function (string $caller) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation] = voicePurgeFixture($caller);
     bindInterleavingVoicePurgeRemover($asset->id, ['purge_claim_id' => 'another-runner']);

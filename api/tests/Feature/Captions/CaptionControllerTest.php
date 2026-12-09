@@ -5,7 +5,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\SpeechAsset;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
@@ -116,10 +115,8 @@ it('a reviewer cannot PUT captions, even an accepted one', function () {
 });
 
 it('an admin cannot PUT captions either (ownership-only, no admin override)', function () {
-    $this->seed(RoleSeeder::class);
     $owner = User::factory()->create();
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
     $speech = Speech::factory()->for($owner)->create();
 
     $this->actingAs($admin)->putJson("/api/speeches/{$speech->id}/captions", [

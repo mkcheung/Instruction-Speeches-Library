@@ -4,8 +4,8 @@ import { createTestStore } from '@/test/renderWithProviders'
 import { connectionApi } from '@/features/connection/connectionApi'
 import { authApi } from '@/features/auth/authApi'
 import { profileApi } from './profileApi'
+import { jsonResponse as json } from '@/test/fetchStub'
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 let store: ReturnType<typeof createTestStore>
 beforeEach(() => { store = createTestStore(); document.cookie = 'XSRF-TOKEN=test; path=/' })
 afterEach(() => { store.dispatch(authApi.util.resetApiState()); store.dispatch(profileApi.util.resetApiState()); store.dispatch(connectionApi.util.resetApiState()); vi.unstubAllGlobals() })

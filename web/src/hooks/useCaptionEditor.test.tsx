@@ -1,17 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { createTestStore, clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf, methodOf, bodyOf } from '@/test/fetchStub'
 import { useCaptionEditor } from '@/hooks/useCaptionEditor'
 import { useSearchSpeechesQuery } from '@/features/transcript/transcriptApi'
 
 const VTT = 'WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello wrold'
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore()}>{children}</Provider>
-}
+const wrapper = storeWrapper()
 
 describe('useCaptionEditor', () => {
   beforeEach(() => clearCookies())
@@ -239,7 +235,7 @@ describe('useCaptionEditor', () => {
       vi.stubGlobal('fetch', fetchMock)
 
       const store = createTestStore()
-      const localWrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>
+      const localWrapper = storeWrapper({ store })
 
       const search = renderHook(() => useSearchSpeechesQuery({ q: 'edited text' }), {
         wrapper: localWrapper,

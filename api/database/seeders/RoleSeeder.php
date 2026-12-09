@@ -16,9 +16,12 @@ use Spatie\Permission\PermissionRegistrar;
  * with the `users` table's own meaning of the word).
  *
  * The roles now come from the `2026_08_07_000612_create_default_roles`
- * migration, so a migrated database already has them. This seeder stays
- * because 48 test files and `DatabaseSeeder` call it; it is an idempotent
- * no-op after the migration.
+ * migration, so a migrated database already has them, and Feature tests
+ * get them from `RefreshDatabase` without seeding. This seeder is an
+ * idempotent no-op after the migration that also flushes the Spatie
+ * permission cache; it stays for its remaining callers: `DatabaseSeeder`,
+ * `E2ESeeder`, `VoiceWhisperSmokeSeedCommand`, the `scripts/` verification
+ * helpers, and `DefaultRolesMigrationTest` (which proves the no-op).
  */
 class RoleSeeder extends Seeder
 {

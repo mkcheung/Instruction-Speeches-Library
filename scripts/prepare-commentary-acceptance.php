@@ -48,7 +48,7 @@ $newSpeech = DB::transaction(function () use ($member, $coach, $video, $voice) {
         }
 
         return $speech->assets()->create([
-            'kind' => $original->kind, 'format' => $original->format, 'rendition' => $original->rendition,
+            'kind' => $original->kind, 'format' => $original->format,
             'disk' => $original->disk, 'path' => $path, 'mime_type' => $original->mime_type,
             'byte_size' => $original->byte_size, 'duration_seconds' => $original->duration_seconds,
             'width' => $original->width, 'height' => $original->height,

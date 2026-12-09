@@ -19,6 +19,7 @@ import {
 } from './authSession'
 import { AUTH_CHANGE_STORAGE_KEY, installAuthSessionBrowserListeners } from './authSessionBrowser'
 import type { CurrentUser } from './types'
+import { jsonResponse as json, deferred } from '@/test/fetchStub'
 
 /**
  * R1 acceptance: the REAL composed store (every reducer, the identity
@@ -31,13 +32,6 @@ const user = (id: string, over: Partial<CurrentUser> = {}): CurrentUser => ({
   storage_bytes_used: 0, quota_bytes: 100, uploads_in_flight: 0, ...over,
 })
 const meOf = (u: CurrentUser) => ({ user: u })
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-function deferred<T = Response>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => { resolve = done })
-  return { promise, resolve }
-}
 const pathOf = (input: RequestInfo | URL) => new URL(input instanceof Request ? input.url : input.toString()).pathname
 
 type Handler = (call: number) => Response | Promise<Response>

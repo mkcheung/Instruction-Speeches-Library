@@ -156,31 +156,23 @@ class ConnectionController extends Controller
         }
 
         if ($state === 'pending') {
-            $items = $rows->map(function (Connection $row) use ($request) {
-                $data = (new ConnectionResource($row))->resolve($request);
-                $data['metric'] = 'Wants to connect';
-
-                return $data;
-            })->values();
-
-            return new JsonResponse([
-                'connections' => $items,
-                'meta' => ['next_cursor' => $nextCursor],
-            ]);
+            $metricFor = fn (Connection $row): string => 'Wants to connect';
+        } else {
+            $peerIds = array_values(array_map(fn ($id) => (int) $id, $rows->pluck('peer_id')->all()));
+            $metrics = self::metricsFor($viewerId, $peerIds);
+            $metricFor = fn (Connection $row): string => self::metricLine($metrics[$row->peer_id] ?? null, $row->connected_at);
         }
-
-        $peerIds = array_values(array_map(fn ($id) => (int) $id, $rows->pluck('peer_id')->all()));
-        $metrics = self::metricsFor($viewerId, $peerIds);
 
         // The metric line is attached to each resolved row's array output
         // here, not stored as a dynamic attribute on the Connection model
         // (Larastan's migration-AST column scanner only knows the model's
         // real DB columns, and this value is per-request-derived, not
-        // persisted) — computed once in the single GROUP BY above,
-        // attached per row afterward, never a second query per tile.
-        $items = $rows->map(function (Connection $row) use ($metrics, $request) {
+        // persisted) — for accepted rows computed once in the single
+        // GROUP BY above, attached per row afterward, never a second query
+        // per tile.
+        $items = $rows->map(function (Connection $row) use ($metricFor, $request) {
             $data = (new ConnectionResource($row))->resolve($request);
-            $data['metric'] = self::metricLine($metrics[$row->peer_id] ?? null, $row->connected_at);
+            $data['metric'] = $metricFor($row);
 
             return $data;
         })->values();

@@ -59,13 +59,13 @@ class GenerateDataExport implements ShouldQueue
 
         $user = User::query()->find($export->user_id);
         if ($user === null) {
-            $export->update(['status' => 'failed']);
+            $export->update(['status' => DataExport::STATUS_FAILED]);
 
             return;
         }
 
         try {
-            $payload = $export->kind === 'account'
+            $payload = $export->kind === DataExport::KIND_ACCOUNT
                 ? $this->buildAccountExport($user)
                 : $this->buildReviewerAnnotationsExport($user);
 
@@ -77,7 +77,7 @@ class GenerateDataExport implements ShouldQueue
             }
 
             $export->update([
-                'status' => 'ready',
+                'status' => DataExport::STATUS_READY,
                 'path' => $path,
                 'byte_size' => strlen($json),
                 // Exports are not kept forever (§7) — 7 days mirrors the
@@ -88,7 +88,7 @@ class GenerateDataExport implements ShouldQueue
         } catch (Throwable $exception) {
             report($exception);
             Log::error('data export generation failed', ['export_id' => $export->id, 'exception' => $exception->getMessage()]);
-            $export->update(['status' => 'failed']);
+            $export->update(['status' => DataExport::STATUS_FAILED]);
         }
     }
 
@@ -118,7 +118,7 @@ class GenerateDataExport implements ShouldQueue
 
         return [
             'generated_at' => now()->toIso8601String(),
-            'kind' => 'account',
+            'kind' => DataExport::KIND_ACCOUNT,
             'user' => ['id' => $user->id, 'username' => $user->username],
             'speeches' => $speeches->map(fn (Speech $speech) => [
                 'id' => $speech->id,
@@ -177,7 +177,7 @@ class GenerateDataExport implements ShouldQueue
 
         return [
             'generated_at' => now()->toIso8601String(),
-            'kind' => 'reviewer_annotations',
+            'kind' => DataExport::KIND_REVIEWER_ANNOTATIONS,
             'user' => ['id' => $user->id, 'username' => $user->username],
             'reviews' => $reviews->map(fn (Review $review) => [
                 'id' => $review->id,

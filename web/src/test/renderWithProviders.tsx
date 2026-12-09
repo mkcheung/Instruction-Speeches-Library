@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { render } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { RouterProvider, createMemoryRouter, type InitialEntry } from 'react-router-dom'
@@ -26,6 +26,18 @@ export function createTestStore({ viewer }: { viewer?: CurrentUser } = {}) {
   })
 }
 
+type TestStore = ReturnType<typeof createTestStore>
+
+/** A `renderHook`/`render` wrapper that mounts children under a Redux
+ * Provider. Pass `store` to bind one store the test can inspect; otherwise
+ * each render of the wrapper builds a fresh `createTestStore({ viewer })`,
+ * the same as the local `function wrapper` copies this replaces. No router. */
+export function storeWrapper({ viewer, store }: { viewer?: CurrentUser; store?: TestStore } = {}) {
+  return function StoreWrapper({ children }: { children: ReactNode }) {
+    return <Provider store={store ?? createTestStore({ viewer })}>{children}</Provider>
+  }
+}
+
 /**
  * STEP-08 needs `useBlocker` (the unsaved-changes guard) to work under
  * test, which throws "must be used within a data router" under a plain
@@ -41,7 +53,7 @@ export function renderWithProviders(
     route = '/',
     viewer,
     store = createTestStore({ viewer }),
-  }: { route?: InitialEntry; store?: ReturnType<typeof createTestStore>; viewer?: CurrentUser } = {},
+  }: { route?: InitialEntry; store?: TestStore; viewer?: CurrentUser } = {},
 ) {
   const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [route] })
   return {

@@ -18,6 +18,7 @@ import { isAccessGrantingReviewStatus } from '@/features/review/reviewAccess'
 import { VoicePlaybackControls, FullscreenVoiceControls } from '@/components/annotation/VoicePlaybackControls'
 import { useVoiceInterjections } from '@/hooks/useVoiceInterjections'
 import { useLocalBooleanPreference } from '@/hooks/useLocalBooleanPreference'
+import { useBeforeUnloadGuard } from '@/hooks/useBeforeUnloadGuard'
 import { useTimedAnnotations } from '@/hooks/useTimedAnnotations'
 import { useVideoCurrentTime } from '@/hooks/useVideoCurrentTime'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
@@ -163,12 +164,7 @@ function AnnotationComposerPanelInner({
   }, [])
   const pending = Object.keys(pendingWork).length > 0
   const blocker = useBlocker(pending)
-  useEffect(() => {
-    if (!pending) return
-    const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
-    window.addEventListener('beforeunload', guard)
-    return () => window.removeEventListener('beforeunload', guard)
-  }, [pending])
+  useBeforeUnloadGuard(pending)
   const legacyConflict = useMemo(() => serverRows.some((row, index) => {
     const geometry = annotationGeometry(row)
     return !geometry || row.timing_type === null || serverRows.slice(index + 1).some((other) => {

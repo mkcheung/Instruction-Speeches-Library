@@ -27,7 +27,7 @@ class PrivacyExportController extends Controller
         $export = DataExport::query()->create([
             'user_id' => $user->id,
             'kind' => $request->validated('kind'),
-            'status' => 'processing',
+            'status' => DataExport::STATUS_PROCESSING,
             'disk' => 'media',
         ]);
 
@@ -59,7 +59,7 @@ class PrivacyExportController extends Controller
     {
         $user = $this->currentUser($request);
         abort_unless($export->user_id === $user->id, Response::HTTP_FORBIDDEN);
-        abort_unless($export->status === 'ready' && $export->path !== null, Response::HTTP_FORBIDDEN);
+        abort_unless($export->status === DataExport::STATUS_READY && $export->path !== null, Response::HTTP_FORBIDDEN);
         // §7: "exports are not kept forever" — expires_at exists specifically
         // to bound how long a full personal-data-plus-others'-commentary
         // dump stays presignable. PurgeExpiredExportsCommand only sweeps on

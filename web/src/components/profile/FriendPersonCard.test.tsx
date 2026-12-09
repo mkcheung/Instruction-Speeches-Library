@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { FriendPersonCard } from './FriendPersonCard'
 import { renderWithProviders, clearCookies } from '@/test/renderWithProviders'
 import type { Friend } from '@/features/connection/types'
+import { jsonResponse as json } from '@/test/fetchStub'
 
 const friend: Friend = { connection_id: 15, person: { id: 8, name: 'Alice Example', username: 'alice space', avatar_url: '/alice.jpg' }, mutual_friends_count: 1, requested_at: null, connected_at: null, note: 'Hello there' }
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 afterEach(() => { vi.unstubAllGlobals(); clearCookies() })
 describe('FriendPersonCard', () => {
   it('gives accepted people one name/photo link and truthful mutual count', () => {

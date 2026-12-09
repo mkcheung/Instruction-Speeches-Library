@@ -1,13 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CommentaryPlaybackMode, CommentaryPlaybackPreference } from '@/features/annotation/types'
 import { PlaybackPreferenceCoordinator, PlaybackPreferenceRegistry } from './commentaryPlaybackPreference'
-
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  let reject!: (reason: unknown) => void
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no })
-  return { promise, resolve, reject }
-}
+import { deferred } from '@/test/fetchStub'
 
 function preference(mode: CommentaryPlaybackMode, source: CommentaryPlaybackPreference['source'] = 'saved', speechId = 8): CommentaryPlaybackPreference {
   return { speech_id: speechId, mode, source }

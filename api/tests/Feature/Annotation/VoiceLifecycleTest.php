@@ -14,7 +14,6 @@ use App\Services\ReviewService;
 use App\Services\Voice\FakeVoiceNoteProcessor;
 use App\Services\Voice\VoiceNoteTranscriberContract;
 use App\Services\Voice\VoiceTranscriptionException;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Queue;
@@ -24,10 +23,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function makeVoiceLifecycleFixture(): array
 {
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $coach = User::factory()->create();
-    $coach->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $coach = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->accepted()->create(['speech_id' => $speech->id, 'speech_owner_id' => $speaker->id, 'reviewer_id' => $coach->id, 'status' => 'in_progress']);
 
@@ -46,7 +43,6 @@ function makeProcessingVoice(User $coach, Speech $speech, Review $review, int $b
 }
 
 it('makes duplicate normalization deliveries choose one candidate and reconcile quota once', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     [$asset, , $temporary] = makeProcessingVoice($coach, $speech, $review);
@@ -58,7 +54,6 @@ it('makes duplicate normalization deliveries choose one candidate and reconcile 
 });
 
 it('normalization failed backstop releases its reservation only once', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     [$asset, , $temporary] = makeProcessingVoice($coach, $speech, $review);
@@ -70,7 +65,6 @@ it('normalization failed backstop releases its reservation only once', function 
 });
 
 it('reconciles a stale processing voice note and treats a missing temp object idempotently', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     [$asset, , $temporary] = makeProcessingVoice($coach, $speech, $review);
@@ -81,7 +75,6 @@ it('reconciles a stale processing voice note and treats a missing temp object id
 });
 
 it('reconciles the persisted candidate after a kill between normalized upload and ready CAS', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     [$asset, , $temporary] = makeProcessingVoice($coach, $speech, $review);
@@ -100,7 +93,6 @@ it('reconciles the persisted candidate after a kill between normalized upload an
 });
 
 it('a delayed purge no-ops after restore and preserves its object', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);
@@ -114,7 +106,6 @@ it('a delayed purge no-ops after restore and preserves its object', function () 
 });
 
 it('review hard purge commits first and queues asset-keyed cleanup', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
@@ -125,7 +116,6 @@ it('review hard purge commits first and queues asset-keyed cleanup', function ()
 });
 
 it('reconciles a voice tombstone when its delayed purge dispatch was lost', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     User::query()->whereKey($coach->id)->update(['storage_bytes_used' => 5]);
@@ -142,7 +132,6 @@ it('reconciles a voice tombstone when its delayed purge dispatch was lost', func
 });
 
 it('reconciles an asset orphaned when hard-purge dispatch was lost', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     User::query()->whereKey($coach->id)->update(['storage_bytes_used' => 5]);
@@ -162,7 +151,6 @@ it('reconciles an asset orphaned when hard-purge dispatch was lost', function ()
 });
 
 it('maps transcript storage failures to the frozen stable code', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $speech, $review] = makeVoiceLifecycleFixture();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);
@@ -180,7 +168,6 @@ it('maps transcript storage failures to the frozen stable code', function () {
 });
 
 it('makes a post-normalization transcript dispatch failure retryable instead of pending forever', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     [$asset, $annotation, $temporary] = makeProcessingVoice($coach, $speech, $review);
@@ -196,10 +183,8 @@ it('makes a post-normalization transcript dispatch failure retryable instead of 
 });
 
 it('does not allow an invitation to reintroduce reviewer identity after erasure claim', function () {
-    $this->seed(RoleSeeder::class);
     [$coach] = makeVoiceLifecycleFixture();
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $coach->update(['erasure_started_at' => now()]);
     expect(fn () => app(ReviewService::class)->invite($speaker, $speech, $coach, null, false, false))->toThrow(HttpException::class);
@@ -212,7 +197,6 @@ it('does not allow an invitation to reintroduce reviewer identity after erasure 
  * participant in the voice pipeline reads.
  */
 it('claims the voice asset before deleting any object, so a concurrent normalization cannot republish it', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     [$asset] = makeProcessingVoice($coach, $speech, $review);
@@ -236,7 +220,6 @@ it('claims the voice asset before deleting any object, so a concurrent normaliza
 });
 
 it('reuses an existing purge claim rather than minting a second one on retry', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     [$asset] = makeProcessingVoice($coach, $speech, $review);
@@ -250,7 +233,6 @@ it('reuses an existing purge claim rather than minting a second one on retry', f
 });
 
 it('never transcribes a pending note whose audio is not ready', function (string $status) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $speech, $review] = makeVoiceLifecycleFixture();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => $status]);
@@ -271,7 +253,6 @@ it('never transcribes a pending note whose audio is not ready', function (string
 })->with(['processing', 'failed']);
 
 it('does not fail a newer transcript attempt when the post-normalization dispatch fails', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $speech, $review] = makeVoiceLifecycleFixture();
     [$asset, $annotation, $temporary] = makeProcessingVoice($coach, $speech, $review);
@@ -291,7 +272,6 @@ it('does not fail a newer transcript attempt when the post-normalization dispatc
 });
 
 it('leaves a claimed transcript alone when a later dispatch fails', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $speech, $review] = makeVoiceLifecycleFixture();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);

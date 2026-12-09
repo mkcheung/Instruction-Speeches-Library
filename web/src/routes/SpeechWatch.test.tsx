@@ -19,7 +19,7 @@ import { playbackPreferences } from '@/lib/commentaryPlaybackPreference'
 import { WorkspaceCompanionProvider } from '@/components/workspace/WorkspaceCompanionProvider'
 import { useWorkspaceCompanionScene } from '@/components/workspace/useWorkspaceCompanion'
 import { voiceAsset } from '@/test/voiceFixtures'
-import { jsonResponse, urlOf } from '@/test/fetchStub'
+import { urlOf, jsonResponse as json } from '@/test/fetchStub'
 
 function CompanionProbe() {
   const scene = useWorkspaceCompanionScene()
@@ -208,7 +208,7 @@ describe('PosterFramePicker', () => {
       if (url.includes('/sanctum/csrf-cookie')) return new Response(null, { status: 204 })
       if (url.includes('/poster-frame')) {
         expect(JSON.parse(String(init?.body))).toEqual({ time_seconds: 12.5 })
-        return jsonResponse({
+        return json({
           asset: { id: 9, kind: 'video', status: 'ready', failure_code: null, duration_seconds: null, width: null, height: null, poster_time_seconds: '12.5' },
         })
       }
@@ -237,7 +237,7 @@ describe('PosterFramePicker', () => {
       if (url.includes('/poster-frame')) {
         // Cell index 3 of 10, duration 100s -> 3/10 * 100 = 30.
         expect(JSON.parse(String(init?.body))).toEqual({ time_seconds: 30 })
-        return jsonResponse({
+        return json({
           asset: { id: 9, kind: 'video', status: 'ready', failure_code: null, duration_seconds: null, width: null, height: null, poster_time_seconds: '30' },
         })
       }
@@ -310,13 +310,6 @@ describe('SpeechWatch access states', () => {
       onboarding_completed: true,
       onboarding_step: 4,
     },
-  }
-
-  function json(body: unknown, status = 200) {
-    return new Response(JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/json' },
-    })
   }
 
   /** Answers `/api/me` normally and `/api/speeches/:id` with whatever this
@@ -440,13 +433,6 @@ describe('SpeechWatch reviewers tab', () => {
         onboarding_step: 4,
       },
     }
-  }
-
-  function json(body: unknown, status = 200) {
-    return new Response(JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/json' },
-    })
   }
 
   /** Matched on `pathname`, not `includes()`, because three of the routes

@@ -5,7 +5,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -41,13 +40,9 @@ use Illuminate\Support\Facades\Gate;
  * tests/Feature/Identity/AuthorizationScaffoldTest.php and into here.
  */
 it('denies an admin role.assign, role.revoke and user.suspend when the admin is not the ACTING admin themselves', function () {
-    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->admin()->create();
 
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $member = User::factory()->member()->create();
 
     // A genuine admin CAN reach these abilities (Gate::before falls
     // through to the real policy, which allows admin -> admin here) —
@@ -59,22 +54,15 @@ it('denies an admin role.assign, role.revoke and user.suspend when the admin is 
 });
 
 it('an admin cannot use user.suspend or user.delete against themselves', function () {
-    $this->seed(RoleSeeder::class);
-
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
 
     expect(Gate::forUser($admin)->allows('user.suspend', $admin))->toBeFalse();
     expect(Gate::forUser($admin)->allows('user.delete', $admin))->toBeFalse();
 });
 
 it('a non-admin gets false from role.assign, role.revoke, user.suspend and user.delete', function () {
-    $this->seed(RoleSeeder::class);
-
-    $member = User::factory()->create();
-    $member->assignRole('member');
-    $target = User::factory()->create();
-    $target->assignRole('member');
+    $member = User::factory()->member()->create();
+    $target = User::factory()->member()->create();
 
     expect(Gate::forUser($member)->allows('role.assign', $target))->toBeFalse();
     expect(Gate::forUser($member)->allows('role.revoke', $target))->toBeFalse();
@@ -83,10 +71,7 @@ it('a non-admin gets false from role.assign, role.revoke, user.suspend and user.
 });
 
 it('role.assign, role.revoke and user.suspend are registered in the Gate::before mustFallThrough list, not the blanket admin bypass', function () {
-    $this->seed(RoleSeeder::class);
-
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
 
     // The last admin standing: user.suspend against THEM must be denied
     // by the real policy (last-admin protection), which is only possible
@@ -103,19 +88,14 @@ it('role.assign, role.revoke and user.suspend are registered in the Gate::before
  * now answer `true`.
  */
 it('grants a super_admin every admin-tier ability it was previously denied', function () {
-    $this->seed(RoleSeeder::class);
-
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(Role::SUPER_ADMIN);
+    $superAdmin = User::factory()->superAdmin()->create();
 
     // A second admin-tier account, so wouldOrphanAdminRoster() is false
     // for the target below and the last-admin guard is not what is being
     // measured here.
-    $otherAdmin = User::factory()->create();
-    $otherAdmin->assignRole(Role::ADMIN);
+    $otherAdmin = User::factory()->admin()->create();
 
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
+    $member = User::factory()->member()->create();
 
     expect(Gate::forUser($superAdmin)->allows('role.assign', $member))->toBeTrue();
     expect(Gate::forUser($superAdmin)->allows('role.revoke', $member))->toBeTrue();
@@ -130,10 +110,7 @@ it('grants a super_admin every admin-tier ability it was previously denied', fun
  * admin — the tier changed, the predicate did not.
  */
 it('still applies self-exclusion and last-admin protection to a super_admin', function () {
-    $this->seed(RoleSeeder::class);
-
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(Role::SUPER_ADMIN);
+    $superAdmin = User::factory()->superAdmin()->create();
 
     expect(Gate::forUser($superAdmin)->allows('user.suspend', $superAdmin))->toBeFalse();
     expect(Gate::forUser($superAdmin)->allows('user.delete', $superAdmin))->toBeFalse();
@@ -162,13 +139,9 @@ it('still applies self-exclusion and last-admin protection to a super_admin', fu
  * nothing else in the suite would notice if this silently reverted.
  */
 it('denies a super_admin the reviewer directory, the one ability the ADMIN_TIER widening takes away', function () {
-    $this->seed(RoleSeeder::class);
+    $superAdmin = User::factory()->superAdmin()->create();
 
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(Role::SUPER_ADMIN);
-
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
+    $member = User::factory()->member()->create();
 
     expect(Gate::forUser($superAdmin)->allows('viewDirectory'))->toBeFalse();
 
@@ -202,16 +175,11 @@ it('denies a super_admin the reviewer directory, the one ability the ADMIN_TIER 
  * them in).
  */
 it('denies a plain admin the four super-admin-only abilities but allows a super_admin', function () {
-    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->admin()->create();
 
-    $admin = User::factory()->create();
-    $admin->assignRole(Role::ADMIN);
+    $superAdmin = User::factory()->superAdmin()->create();
 
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(Role::SUPER_ADMIN);
-
-    $target = User::factory()->create();
-    $target->assignRole(Role::MEMBER);
+    $target = User::factory()->member()->create();
 
     foreach (['user.erase', 'user.demote', 'role.grantSuperAdmin', 'role.revokeSuperAdmin'] as $ability) {
         // A plain admin is refused. Because these four ARE in
@@ -233,13 +201,9 @@ it('denies a plain admin the four super-admin-only abilities but allows a super_
  * NOT a plain admin", which a member would then satisfy.
  */
 it('denies a non-admin the four super-admin-only abilities', function () {
-    $this->seed(RoleSeeder::class);
+    $member = User::factory()->member()->create();
 
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
-
-    $target = User::factory()->create();
-    $target->assignRole(Role::MEMBER);
+    $target = User::factory()->member()->create();
 
     foreach (['user.erase', 'user.demote', 'role.grantSuperAdmin', 'role.revokeSuperAdmin'] as $ability) {
         expect(Gate::forUser($member)->allows($ability, $target))->toBeFalse();
@@ -256,10 +220,7 @@ it('denies a non-admin the four super-admin-only abilities', function () {
  * catches on the same call.
  */
 it('lets a super_admin revoke their own super_admin role unless they are the last admin standing', function () {
-    $this->seed(RoleSeeder::class);
-
-    $soleSuperAdmin = User::factory()->create();
-    $soleSuperAdmin->assignRole(Role::SUPER_ADMIN);
+    $soleSuperAdmin = User::factory()->superAdmin()->create();
 
     // Last admin standing: the roster guard refuses, even though there is
     // no self-check in this method.
@@ -268,8 +229,7 @@ it('lets a super_admin revoke their own super_admin role unless they are the las
     // With a second admin-tier account on the roster, stepping down is
     // permitted — proving the refusal above came from the last-admin
     // guard and not from a self-exclusion clause.
-    $backup = User::factory()->create();
-    $backup->assignRole(Role::ADMIN);
+    $backup = User::factory()->admin()->create();
 
     expect(Gate::forUser($soleSuperAdmin)->allows('role.revokeSuperAdmin', $soleSuperAdmin))->toBeTrue();
 
@@ -291,16 +251,11 @@ it('lets a super_admin revoke their own super_admin role unless they are the las
  * unregistered string silently defaulting.
  */
 it('grants speech.takedown, speech.restore and report.resolve to both admin tiers and denies non-admins', function () {
-    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->admin()->create();
 
-    $admin = User::factory()->create();
-    $admin->assignRole(Role::ADMIN);
+    $superAdmin = User::factory()->superAdmin()->create();
 
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(Role::SUPER_ADMIN);
-
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
+    $member = User::factory()->member()->create();
 
     $speech = Speech::factory()->create();
     $report = Report::factory()->create();
@@ -326,10 +281,7 @@ it('grants speech.takedown, speech.restore and report.resolve to both admin tier
  * produce from a policy.
  */
 it('denies a speech owner takedown and restore on their own speech', function () {
-    $this->seed(RoleSeeder::class);
-
-    $owner = User::factory()->create();
-    $owner->assignRole(Role::MEMBER);
+    $owner = User::factory()->member()->create();
 
     $speech = Speech::factory()->for($owner)->create();
 
@@ -351,21 +303,14 @@ it('denies a speech owner takedown and restore on their own speech', function ()
  * actually wired up and answering.
  */
 it('grants review.revoke and review.purge to both admin tiers and denies a non-owner non-admin stranger', function () {
-    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->admin()->create();
 
-    $admin = User::factory()->create();
-    $admin->assignRole(Role::ADMIN);
+    $superAdmin = User::factory()->superAdmin()->create();
 
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(Role::SUPER_ADMIN);
+    $stranger = User::factory()->member()->create();
 
-    $stranger = User::factory()->create();
-    $stranger->assignRole(Role::MEMBER);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole(Role::MEMBER);
-    $coach = User::factory()->create();
-    $coach->assignRole(Role::MEMBER);
+    $speaker = User::factory()->member()->create();
+    $coach = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->create([
         'speech_id' => $speech->id,

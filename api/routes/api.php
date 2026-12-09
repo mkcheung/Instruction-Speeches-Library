@@ -14,7 +14,6 @@ use App\Http\Controllers\Api\FriendController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
-use App\Http\Controllers\Api\PresignController;
 use App\Http\Controllers\Api\PrivacyExportController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProfileTimelineController;
@@ -33,17 +32,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('api.health');
-
-// Spike-wall only (S0). P0 fix (PLAN-APP-HEADER.md): this route was
-// unauthenticated and signed arbitrary storage paths — reachable by anyone,
-// no credentials needed, bypassing SpeechUploadController::authorizeGrantingAccess
-// entirely. It now requires a session, and PresignController itself 404s
-// unless both halves of the env/opt-in guard pass, mirroring the frontend's
-// double guard (web/src/lib/spikes-guard.ts) — see the controller for why
-// the guard lives there and not here.
-Route::middleware('auth:sanctum')
-    ->get('/spikes/presign', PresignController::class)
-    ->name('api.spikes.presign');
 
 // STEP-14-deploy-hardening.md's demo-script route — see DebugThrowController
 // for the double guard (local/staging AND `enable_debug_throw`) that 404s
