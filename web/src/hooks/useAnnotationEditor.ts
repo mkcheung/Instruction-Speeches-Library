@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAnnotationChannel } from '@/hooks/useAnnotationChannel'
+import { useBeforeUnloadGuard } from '@/hooks/useBeforeUnloadGuard'
 import { useCreateAnnotationMutation, useUpdateAnnotationMutation } from '@/features/annotation/annotationApi'
 import { isAnnotationConflict, isPointAnnotation, type Annotation } from '@/features/annotation/types'
 import { newClientUuid, tmpAnnotationId } from '@/lib/uuid'
@@ -114,12 +115,7 @@ export function useAnnotationEditor(options: UseAnnotationEditorOptions) {
   const pending = dirty || saveState === 'saving' || uncertain !== null || conflict !== null
   useEffect(() => { onPendingChange?.(instanceId, pending) }, [instanceId, pending, onPendingChange])
   useEffect(() => () => { optionsRef.current.onPendingChange?.(instanceId, false) }, [instanceId])
-  useEffect(() => {
-    if (!pending) return
-    const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
-    window.addEventListener('beforeunload', guard)
-    return () => window.removeEventListener('beforeunload', guard)
-  }, [pending])
+  useBeforeUnloadGuard(pending)
 
   const validation = validateAnnotationSelection({ ...fields, durationMs, annotations, excludeId: initial?.id })
   const timingChanged = !sameTiming(fields, baseline)

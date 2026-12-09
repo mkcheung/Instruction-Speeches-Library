@@ -2,10 +2,7 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * PLAN-ADMIN-DASHBOARD.md §5.5, the suspension half of the same defect
@@ -32,19 +29,9 @@ use Illuminate\Notifications\Notification;
  * `NotificationBell.tsx`'s `describe()` switch needs a matching
  * `user.suspended` case (frontend, tracked separately).
  */
-class AccountSuspended extends Notification implements ShouldQueue
+class AccountSuspended extends AppNotification
 {
-    use Queueable;
-
     public function __construct(private readonly string $reason) {}
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail', 'database'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
@@ -53,14 +40,6 @@ class AccountSuspended extends Notification implements ShouldQueue
             ->line('An administrator has suspended your account. You have been signed out and cannot sign in again while the suspension stands.')
             ->line("Reason given: {$this->reason}")
             ->line('Nothing has been deleted. A suspension is reversible, and your speeches, commentary and connections are all still here. If you believe this was a mistake, reply to this message and an administrator will review it.');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
-        return $this->toDatabase($notifiable);
     }
 
     /**

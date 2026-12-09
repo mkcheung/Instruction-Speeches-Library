@@ -8,7 +8,6 @@ use App\Models\Speech;
 use App\Models\SpeechAsset;
 use App\Models\User;
 use App\Services\SpeechDeletionService;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -17,13 +16,10 @@ use Illuminate\Support\Facades\Storage;
  * no manual queue draining needed.
  */
 it('generates an account export containing owned speeches, reviewer identity, and the video duration read from speech_assets', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $speech = Speech::factory()->for($speaker)->create(['title' => 'My Best Speech']);
     // `speeches.duration_seconds` has no writer anywhere and is always
@@ -64,13 +60,10 @@ it('generates an account export containing owned speeches, reviewer identity, an
 });
 
 it('generates a reviewer_annotations export scoped to speeches the reviewer does not own, including drafts', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->accepted()->create([
         'speech_id' => $speech->id, 'reviewer_id' => $reviewer->id, 'speech_owner_id' => $speaker->id, 'status' => 'in_progress',
@@ -95,13 +88,10 @@ it('generates a reviewer_annotations export scoped to speeches the reviewer does
  * which speech it was about.
  */
 it('still includes the speech (with its title) in a reviewer export after the owner deletes it', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
     $speech = Speech::factory()->for($speaker)->create(['title' => 'A Deleted Speech']);
     $review = Review::factory()->accepted()->create([
         'speech_id' => $speech->id, 'reviewer_id' => $reviewer->id, 'speech_owner_id' => $speaker->id, 'status' => 'in_progress',
@@ -120,12 +110,9 @@ it('still includes the speech (with its title) in a reviewer export after the ow
 });
 
 it('forbids downloading someone else\'s export', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
-    $owner = User::factory()->create();
-    $owner->assignRole('member');
-    $stranger = User::factory()->create();
-    $stranger->assignRole('member');
+    $owner = User::factory()->member()->create();
+    $stranger = User::factory()->member()->create();
 
     $requested = $this->actingAs($owner)->postJson('/api/privacy/exports', ['kind' => 'account']);
     $exportId = $requested->json('export.id');
@@ -134,10 +121,8 @@ it('forbids downloading someone else\'s export', function () {
 });
 
 it('refuses to download a ready export past its expires_at', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
-    $owner = User::factory()->create();
-    $owner->assignRole('member');
+    $owner = User::factory()->member()->create();
     $export = DataExport::factory()->ready()->for($owner)->create(['expires_at' => now()->subDay()]);
     Storage::disk('media')->put($export->path, '{}');
 

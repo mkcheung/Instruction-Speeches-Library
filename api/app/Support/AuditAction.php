@@ -47,6 +47,10 @@ final class AuditAction
 
     public const COACH_APPLICATION_REJECTED = 'coach_application.rejected';
 
+    // Tier 2 #29: the admin "Start review" claim (`submitted ->
+    // under_review`), written by CoachApplicationDecisionService::beginReview().
+    public const COACH_APPLICATION_REVIEW_STARTED = 'coach_application.review_started';
+
     public const ADMIN_VIEWED_SPEECH = 'admin.viewed_speech';
 
     public const ADMIN_VIEWED_DOCUMENT = 'admin.viewed_document';

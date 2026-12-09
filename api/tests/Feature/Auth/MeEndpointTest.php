@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 
 /**
  * PLAN-APP-HEADER.md Backend item 4: `GET /api/me` had zero test coverage
@@ -12,9 +11,7 @@ use Database\Seeders\RoleSeeder;
  * incidentally by other features' tests.
  */
 it('returns the full /api/me contract for a fully onboarded user', function () {
-    $this->seed(RoleSeeder::class);
-
-    $user = User::factory()->create([
+    $user = User::factory()->member()->create([
         'first_name' => 'Mars',
         'last_name' => 'Cheung',
         'username' => 'mars',
@@ -23,7 +20,6 @@ it('returns the full /api/me contract for a fully onboarded user', function () {
         'quota_bytes' => 5 * 1024 * 1024 * 1024,
         'uploads_in_flight' => 1,
     ]);
-    $user->assignRole('member');
     // Every User already has an empty `profiles` row via User::booted()
     // (firstOrCreate on the `created` event) — update it rather than
     // creating a second one.
@@ -73,8 +69,6 @@ it('prefers profile.display_name over the first/last fallback, matching PublicPr
 });
 
 it('returns the mid-onboarding contract: null names/username and an empty roles array', function () {
-    $this->seed(RoleSeeder::class);
-
     // Deliberately no assignRole() call. User::factory()->create() bypasses
     // CreateNewUser (the real registration action) entirely, so it still
     // produces a roles: [] user even though real registration now assigns

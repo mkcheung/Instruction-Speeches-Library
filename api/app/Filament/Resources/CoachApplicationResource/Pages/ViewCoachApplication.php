@@ -349,6 +349,18 @@ class ViewCoachApplication extends ViewRecord
                     ? CoachApplicationResource::getUrl('view', ['record' => $neighbour])
                     : null)
                 ->visible(fn (CoachApplication $record): bool => $this->neighbours($record)['next'] !== null),
+            // Tier 2 #29 (PLAN-COACH-APPLICATION-REVIEW-PAGE.md §14): an
+            // explicit claim, never start-on-open. Labelled, not icon-only:
+            // it is a state change, and it is only visible on `submitted`,
+            // so at most three labelled buttons sit beside the two icon-only
+            // arrows, still fewer than the four that crushed the title.
+            Action::make('startReview')
+                ->label('Start review')
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalDescription('Marks the application as under review. The applicant is not notified.')
+                ->visible(fn (CoachApplication $record): bool => $record->status === 'submitted')
+                ->action(fn (CoachApplication $record) => $this->decide('startReview', $record, null)),
             Action::make('approve')
                 ->color('success')
                 ->requiresConfirmation()
@@ -474,7 +486,7 @@ class ViewCoachApplication extends ViewRecord
         $this->scanPolls++;
     }
 
-    /** The one body behind Approve and Reject; hole 3's Gate is the first thing it runs. */
+    /** The one body behind Start review, Approve and Reject; hole 3's Gate is the first thing it runs. */
     private function decide(string $verb, CoachApplication $record, ?string $reason): void
     {
         $actor = auth()->user();
@@ -484,7 +496,10 @@ class ViewCoachApplication extends ViewRecord
             Gate::authorize('role.assign', $record->user);
             $decisions = app(CoachApplicationDecisionService::class);
 
-            if ($verb === 'approve') {
+            if ($verb === 'startReview') {
+                $decisions->beginReview($actor, $record);
+                $title = 'Under review: '.CoachApplicationResource::getRecordTitle($record).'.';
+            } elseif ($verb === 'approve') {
                 $decisions->approve($actor, $record, $reason);
                 $title = 'Approved: '.CoachApplicationResource::getRecordTitle($record).' is now a coach.';
             } else {

@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ConnectionsRail } from './ConnectionsRail'
 import { useGetMeQuery, authApi } from '@/features/auth/authApi'
 import { renderWithProviders } from '@/test/renderWithProviders'
+import { jsonResponse as json } from '@/test/fetchStub'
 
 function Rail() { useGetMeQuery(); return <ConnectionsRail /> }
 const me = { user: { id: '5', username: 'my-handle', roles: [] } }
 const accepted = { friends: [{ connection_id: 41, person: { id: 8, name: 'Ada Friend', username: 'ada', avatar_url: 'https://images.test/ada.jpg' }, mutual_friends_count: 2 }], meta: { total: 37, next_cursor: 'next-page' } }
-function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }) }
 function setup(identity: unknown = me, identityStatus = 200, failFirst = false) {
   let reads = 0
   const fetch = vi.fn(async (input: RequestInfo | URL) => {

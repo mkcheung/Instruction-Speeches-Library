@@ -1,15 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { createTestStore, clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf, methodOf, bodyOf } from '@/test/fetchStub'
 import { useGetCaptionsQuery, useUpdateCaptionsMutation } from '@/features/caption/captionApi'
 import { useGetTranscriptQuery, useSearchSpeechesQuery } from '@/features/transcript/transcriptApi'
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore()}>{children}</Provider>
-}
+const wrapper = storeWrapper()
 
 describe('captionApi', () => {
   beforeEach(() => clearCookies())
@@ -139,7 +135,7 @@ describe('captionApi', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const store = createTestStore()
-    const localWrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>
+    const localWrapper = storeWrapper({ store })
 
     const { result } = renderHook(
       () => ({

@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Services\QuotaService;
 use App\Support\AuditAction;
 use App\Support\SpeechDeletionReason;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -105,7 +104,6 @@ function ownerDeletedSpeechWithMedia(int $daysAgo): array
 
 it('purges every speaker-owned kind once the quarantine window has passed, and spares the reviewer voice note', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech, 'assets' => $assets] = takenDownSpeechWithMedia(daysAgo: 31);
 
@@ -125,7 +123,6 @@ it('purges every speaker-owned kind once the quarantine window has passed, and s
 
 it('writes one SPEECH_MEDIA_PURGED audit row describing what it removed and what it kept', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech, 'speaker' => $speaker] = takenDownSpeechWithMedia(daysAgo: 31);
 
@@ -158,7 +155,6 @@ it('writes one SPEECH_MEDIA_PURGED audit row describing what it removed and what
  */
 it('credits back the ready source bytes only, never the uncharged derived renditions', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech, 'speaker' => $speaker] = takenDownSpeechWithMedia(daysAgo: 31, sourceBytes: 10_000_000);
 
@@ -169,7 +165,6 @@ it('credits back the ready source bytes only, never the uncharged derived rendit
 
 it('leaves a speech still inside the quarantine window completely untouched', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech, 'speaker' => $speaker, 'assets' => $assets] = takenDownSpeechWithMedia(daysAgo: 1);
 
@@ -194,7 +189,6 @@ it('leaves a speech still inside the quarantine window completely untouched', fu
  */
 it('refuses the purge a takedown dispatches immediately, leaving it to the sweep', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech, 'assets' => $assets] = takenDownSpeechWithMedia(daysAgo: 0);
 
@@ -214,7 +208,6 @@ it('refuses the purge a takedown dispatches immediately, leaving it to the sweep
  */
 it('refuses to purge a speech restored inside the window, even when the window has since elapsed', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech, 'assets' => $assets] = takenDownSpeechWithMedia(daysAgo: 31);
 
@@ -231,7 +224,6 @@ it('refuses to purge a speech restored inside the window, even when the window h
 
 it('is idempotent: a second run writes no second audit row and credits no quota twice', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech, 'speaker' => $speaker] = takenDownSpeechWithMedia(daysAgo: 31);
 
@@ -250,7 +242,6 @@ it('is idempotent: a second run writes no second audit row and credits no quota 
  */
 it('removes rows whose objects are already missing, without erroring', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech, 'assets' => $assets] = takenDownSpeechWithMedia(daysAgo: 31);
 
@@ -278,7 +269,6 @@ it('removes rows whose objects are already missing, without erroring', function 
  */
 it('no-ops cleanly when the speech row is already gone', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['speech' => $speech] = takenDownSpeechWithMedia(daysAgo: 31);
 
@@ -296,7 +286,6 @@ it('no-ops cleanly when the speech row is already gone', function () {
  */
 it('purges only expired takedowns on a media:reconcile sweep', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     $expired = takenDownSpeechWithMedia(daysAgo: 31);
     $quarantined = takenDownSpeechWithMedia(daysAgo: 1);
@@ -327,7 +316,6 @@ it('purges only expired takedowns on a media:reconcile sweep', function () {
  */
 it('honours a --takedown-quarantine-days override end to end', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['assets' => $assets] = takenDownSpeechWithMedia(daysAgo: 2);
 
@@ -350,7 +338,6 @@ it('honours a --takedown-quarantine-days override end to end', function () {
  */
 it('purges an owner-deleted speech past its own 1-day window, proving the per-row window is used', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['assets' => $assets] = ownerDeletedSpeechWithMedia(daysAgo: 2);
 
@@ -368,7 +355,6 @@ it('purges an owner-deleted speech past its own 1-day window, proving the per-ro
  */
 it('does not purge an admin-taken-down speech of the same age, still within its own 30-day window', function () {
     Storage::fake('media');
-    $this->seed(RoleSeeder::class);
 
     ['assets' => $assets] = takenDownSpeechWithMedia(daysAgo: 2);
 

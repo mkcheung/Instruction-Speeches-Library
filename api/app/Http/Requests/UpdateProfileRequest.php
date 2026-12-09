@@ -18,9 +18,6 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'display_name' => ['sometimes', 'required', 'string', 'max:60'],
-        ] + ProfileRules::text() + [
-            'timezone' => ['sometimes', 'string', 'max:64'],
-            'locale' => ['sometimes', 'string', 'max:10'],
-        ];
+        ] + ProfileRules::text();
     }
 }

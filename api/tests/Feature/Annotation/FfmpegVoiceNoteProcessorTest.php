@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\QuotaService;
 use App\Services\Voice\FfmpegVoiceNoteProcessor;
 use App\Support\ScratchFiles;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
@@ -20,10 +19,8 @@ use Symfony\Component\Process\Process as SymfonyProcess;
 
 function ffmpegVoiceFixture(int $bytes = 24): array
 {
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $coach = User::factory()->create(['storage_bytes_used' => $bytes]);
-    $coach->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $coach = User::factory()->coach()->create(['storage_bytes_used' => $bytes]);
     $speech = Speech::factory()->for($speaker)->create();
     $review = Review::factory()->accepted()->create([
         'speech_id' => $speech->id,
@@ -62,7 +59,6 @@ function loudnormMeasurement(): string
 }
 
 it('settles a scratch allocation failure once without invoking the voice processors', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation, $temporary] = ffmpegVoiceFixture();
     $scratch = new class extends ScratchFiles
@@ -86,7 +82,6 @@ it('settles a scratch allocation failure once without invoking the voice process
 });
 
 it('runs bounded two-pass loudnorm and writes mono AAC-LC at 64 kbps', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation, $temporary] = ffmpegVoiceFixture();
 
@@ -137,7 +132,6 @@ it('runs bounded two-pass loudnorm and writes mono AAC-LC at 64 kbps', function 
 });
 
 it('maps malformed loudnorm output to a safe invalid-audio failure and cleans the reservation', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation, $temporary] = ffmpegVoiceFixture();
     Process::fake(fn () => Process::result(errorOutput: 'SECRET stderr and /private/source path'));
@@ -155,7 +149,6 @@ it('maps malformed loudnorm output to a safe invalid-audio failure and cleans th
 });
 
 it('uses the queued failed backstop after an FFmpeg timeout without leaking quota or temp bytes', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [$coach, $asset, $annotation, $temporary] = ffmpegVoiceFixture();
     Process::fake(function () {

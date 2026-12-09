@@ -5,7 +5,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
 use App\Services\RoleAssignmentService;
-use Database\Seeders\RoleSeeder;
 
 /**
  * STEP-12-FROZEN-CONTRACT.md §3. The sqlite-level (single-process)
@@ -14,11 +13,8 @@ use Database\Seeders\RoleSeeder;
  * scripts/verify-postgres-last-admin-lock.sh (§8).
  */
 it('assigns a role via the service, never a direct assignRole()', function () {
-    $this->seed(RoleSeeder::class);
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $admin = User::factory()->admin()->create();
+    $member = User::factory()->member()->create();
 
     app(RoleAssignmentService::class)->assign($admin, $member, 'coach');
 
@@ -26,11 +22,8 @@ it('assigns a role via the service, never a direct assignRole()', function () {
 });
 
 it('revokes a role from a non-last admin without throwing', function () {
-    $this->seed(RoleSeeder::class);
-    $admin1 = User::factory()->create();
-    $admin1->assignRole('admin');
-    $admin2 = User::factory()->create();
-    $admin2->assignRole('admin');
+    $admin1 = User::factory()->admin()->create();
+    $admin2 = User::factory()->admin()->create();
 
     app(RoleAssignmentService::class)->revoke($admin1, $admin2, 'admin');
 
@@ -38,9 +31,7 @@ it('revokes a role from a non-last admin without throwing', function () {
 });
 
 it('throws LastAdministratorException when revoking the last admin would leave zero', function () {
-    $this->seed(RoleSeeder::class);
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
     $actor = User::factory()->create();
     $actor->assignRole('admin'); // acting admin, distinct from target for the call shape
 
@@ -54,11 +45,8 @@ it('throws LastAdministratorException when revoking the last admin would leave z
 });
 
 it('a suspended or soft-deleted admin does not count toward the remaining-admin total', function () {
-    $this->seed(RoleSeeder::class);
-    $admin1 = User::factory()->create();
-    $admin1->assignRole('admin');
-    $admin2 = User::factory()->create(['suspended_at' => now()]);
-    $admin2->assignRole('admin');
+    $admin1 = User::factory()->admin()->create();
+    $admin2 = User::factory()->admin()->create(['suspended_at' => now()]);
 
     // $admin2 is suspended, so removing $admin1's admin role would leave
     // zero ACTIVE admins even though two admin-tagged rows exist.
@@ -67,14 +55,10 @@ it('a suspended or soft-deleted admin does not count toward the remaining-admin 
 });
 
 it('demoting a coach leaves their reviews untouched (demotion removes reach, not history)', function () {
-    $this->seed(RoleSeeder::class);
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-    $coach = User::factory()->create();
-    $coach->assignRole('coach');
+    $admin = User::factory()->admin()->create();
+    $coach = User::factory()->coach()->create();
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $review = Review::factory()->accepted()->create([
         'speech_id' => Speech::factory()->for($speaker)->create()->id,
         'reviewer_id' => $coach->id,

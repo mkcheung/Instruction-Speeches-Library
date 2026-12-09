@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf, methodOf } from '@/test/fetchStub'
 import { SpeechEditDialog } from '@/components/speech/SpeechEditDialog'
 import type { Speech } from '@/features/speech/types'
@@ -16,9 +14,7 @@ async function bodyOf(input: RequestInfo | URL, init?: RequestInit): Promise<unk
   return init?.body ? JSON.parse(init.body as string) : undefined
 }
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore()}>{children}</Provider>
-}
+const wrapper = storeWrapper()
 
 const SPEECH: Speech = {
   id: 42,

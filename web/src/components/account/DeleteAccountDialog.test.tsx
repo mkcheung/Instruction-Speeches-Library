@@ -1,15 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf, methodOf } from '@/test/fetchStub'
 import { DeleteAccountDialog } from '@/components/account/DeleteAccountDialog'
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore()}>{children}</Provider>
-}
+const wrapper = storeWrapper()
 
 function stubLocationAssign() {
   const assign = vi.fn()

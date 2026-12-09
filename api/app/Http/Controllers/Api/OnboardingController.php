@@ -8,6 +8,7 @@ use App\Http\Requests\Onboarding\StepThreeRequest;
 use App\Http\Requests\Onboarding\StepTwoRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Profile;
+use App\Models\User;
 use App\Services\AvatarProcessor;
 use App\Services\UsernameService;
 use App\Support\Onboarding;
@@ -43,15 +44,7 @@ class OnboardingController extends Controller
             'last_name' => $request->validated('last_name'),
         ])->save();
 
-        // `fresh()` is typed nullable (the row could theoretically have
-        // been deleted between the save above and here) — fall back to
-        // the just-saved in-memory instance rather than assume non-null.
-        $refreshed = $user->fresh('profile') ?? $user;
-
-        return new JsonResponse([
-            'step' => Onboarding::currentStep($refreshed),
-            'user' => new UserResource($refreshed),
-        ]);
+        return $this->stepResponse($user);
     }
 
     public function stepTwo(StepTwoRequest $request): JsonResponse
@@ -62,12 +55,7 @@ class OnboardingController extends Controller
         $profile = Profile::query()->firstOrCreate(['user_id' => $user->id]);
         $profile->fill($request->validated())->save();
 
-        $refreshed = $user->fresh('profile') ?? $user;
-
-        return new JsonResponse([
-            'step' => Onboarding::currentStep($refreshed),
-            'user' => new UserResource($refreshed),
-        ]);
+        return $this->stepResponse($user);
     }
 
     public function stepThree(StepThreeRequest $request, AvatarProcessor $avatars): JsonResponse
@@ -87,6 +75,14 @@ class OnboardingController extends Controller
         $profile->onboarding_completed_at ??= now();
         $profile->save();
 
+        return $this->stepResponse($user);
+    }
+
+    private function stepResponse(User $user): JsonResponse
+    {
+        // `fresh()` is typed nullable (the row could theoretically have
+        // been deleted between the save and here) — fall back to the
+        // just-saved in-memory instance rather than assume non-null.
         $refreshed = $user->fresh('profile') ?? $user;
 
         return new JsonResponse([

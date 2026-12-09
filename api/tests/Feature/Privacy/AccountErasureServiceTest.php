@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Services\ConnectionService;
 use App\Services\Privacy\AccountErasureService;
 use App\Services\Privacy\CoachApplicationErasure;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -28,22 +27,19 @@ use Illuminate\Support\Facades\Storage;
  */
 function erasureSpeaker(): User
 {
-    $user = User::factory()->create(['username' => 'speaker-'.uniqid()]);
-    $user->assignRole('member');
+    $user = User::factory()->member()->create(['username' => 'speaker-'.uniqid()]);
 
     return $user;
 }
 
 function erasureReviewer(): User
 {
-    $user = User::factory()->create(['username' => 'coach-'.uniqid()]);
-    $user->assignRole('coach');
+    $user = User::factory()->coach()->create(['username' => 'coach-'.uniqid()]);
 
     return $user;
 }
 
 it('deletes every owned speech and its assets, purges storage, and preserves the speech_transcripts invariant', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
 
     $speaker = erasureSpeaker();
@@ -103,7 +99,6 @@ it('deletes every owned speech and its assets, purges storage, and preserves the
 });
 
 it('purges voice notes this user recorded as a reviewer elsewhere, keeping the annotation and its transcript', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
 
     $speaker = erasureSpeaker();
@@ -133,7 +128,6 @@ it('purges voice notes this user recorded as a reviewer elsewhere, keeping the a
 });
 
 it('produces two stably-ordered Former reviewer tracks when both reviewers on a speech are erased', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
 
     $speaker = erasureSpeaker();
@@ -165,7 +159,6 @@ it('produces two stably-ordered Former reviewer tracks when both reviewers on a 
 });
 
 it('rejects a user erasing someone else\'s account via the self-service endpoint', function () {
-    $this->seed(RoleSeeder::class);
     $victim = erasureSpeaker();
     $attacker = erasureSpeaker();
     $victimSpeech = Speech::factory()->for($victim)->create();
@@ -179,8 +172,6 @@ it('rejects a user erasing someone else\'s account via the self-service endpoint
 });
 
 it('purges both mirrored rows of a connection when either party is erased, and plan() matches execute()', function () {
-    $this->seed(RoleSeeder::class);
-
     $speaker = erasureSpeaker();
     $speaker->update(['first_name' => 'Erased', 'last_name' => 'Speaker']);
     $other = erasureSpeaker();
@@ -233,10 +224,8 @@ it('purges both mirrored rows of a connection when either party is erased, and p
 });
 
 it('step 6c shreds coach-application statements and document bytes, keeping decisions and hashes', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('application_documents');
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
     $applicant = erasureSpeaker();
 
     // An earlier, rejected attempt and the current, submitted one (one row
@@ -300,7 +289,6 @@ it('step 6c shreds coach-application statements and document bytes, keeping deci
 });
 
 it('step 6c is a no-op for a user with no coach applications', function () {
-    $this->seed(RoleSeeder::class);
     $user = erasureSpeaker();
 
     $result = app(AccountErasureService::class)->execute($user->fresh());
@@ -310,7 +298,6 @@ it('step 6c is a no-op for a user with no coach applications', function () {
 });
 
 it('step 6c keeps a draft a draft and erases filenames left on already-emptied rows', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('application_documents');
     $applicant = erasureSpeaker();
 

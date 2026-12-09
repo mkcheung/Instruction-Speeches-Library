@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Notifications\ReviewAccessRevoked;
 use App\Services\ReviewService;
 use App\Support\AuditAction;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -18,7 +17,6 @@ use Illuminate\Support\Facades\Notification;
  * change.
  */
 it('writes a withdraw audit row with the reviewer as actor, only on the real transition', function () {
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
     $coach = User::factory()->create();
     $speech = Speech::factory()->for($speaker)->create();
@@ -42,7 +40,6 @@ it('writes a withdraw audit row with the reviewer as actor, only on the real tra
 });
 
 it('writes an abandon audit row with the reviewer as actor, only on the real transition', function () {
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
     $coach = User::factory()->create();
     $speech = Speech::factory()->for($speaker)->create();
@@ -66,7 +63,6 @@ it('writes an abandon audit row with the reviewer as actor, only on the real tra
 
 it('writes a revoke audit row with the caller as actor, only on the real revoke (not an idempotent retry)', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
     $coach = User::factory()->create();
     $speech = Speech::factory()->for($speaker)->create();
@@ -90,7 +86,6 @@ it('writes a revoke audit row with the caller as actor, only on the real revoke 
 
 it('writes a revokeAndPurge audit row with the actor the controller passes in, wiring up the previously-dead $actor parameter', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
     $coach = User::factory()->create();
     $speech = Speech::factory()->for($speaker)->create();
@@ -111,7 +106,6 @@ it('writes a revokeAndPurge audit row with the actor the controller passes in, w
 
 it('cascades annotations on revokeAndPurge and leaves the review row gone', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
     $coach = User::factory()->create();
     $speech = Speech::factory()->for($speaker)->create();
@@ -130,7 +124,6 @@ it('cascades annotations on revokeAndPurge and leaves the review row gone', func
 
 it('sends ReviewAccessRevoked to the reviewer on revoke, but not on withdraw, abandon, or an idempotent re-revoke retry', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
     $coach = User::factory()->create();
     $speech = Speech::factory()->for($speaker)->create();
@@ -160,7 +153,6 @@ it('sends ReviewAccessRevoked to the reviewer on revoke, but not on withdraw, ab
 
 it('sends ReviewAccessRevoked with purged=true and a null url on revokeAndPurge', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
     $coach = User::factory()->create();
     $speech = Speech::factory()->for($speaker)->create();
@@ -186,7 +178,6 @@ it('sends ReviewAccessRevoked with purged=true and a null url on revokeAndPurge'
 
 it('does not send ReviewAccessRevoked on withdraw or abandon', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
     $speaker = User::factory()->create();
     $coachA = User::factory()->create();
     $coachB = User::factory()->create();

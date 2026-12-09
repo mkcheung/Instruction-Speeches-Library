@@ -10,7 +10,7 @@ import ProfileReviewsReceived from '@/routes/ProfileReviewsReceived'
 import NotFound from '@/routes/NotFound'
 import { renderWithProviders, clearCookies } from '@/test/renderWithProviders'
 import { friendsResponse, relationship } from '@/test/friendsFixtures'
-import { jsonResponse, urlOf } from '@/test/fetchStub'
+import { jsonResponse, urlOf, deferred } from '@/test/fetchStub'
 import { authApi } from '@/features/auth/authApi'
 import type { MeResponse } from '@/features/auth/types'
 import type { PublicProfile as Profile } from '@/features/profile/types'
@@ -528,11 +528,6 @@ describe('profile connection eligibility', () => {
       email: target.username+'@e2e.test', first_name: null, last_name: null, roles: ['member'],
       email_verified: true, onboarding_completed: true, onboarding_step: 4,
       storage_bytes_used: 0, quota_bytes: 1024, uploads_in_flight: 0 } }
-  }
-  function deferred<T>() {
-    let resolve!: (value: T) => void
-    const promise = new Promise<T>((done) => { resolve = done })
-    return { promise, resolve }
   }
   function mockConnectionApi(me: () => Response | Promise<Response>) {
     const writes: Array<{ url: string; body: unknown }> = []

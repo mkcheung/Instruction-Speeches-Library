@@ -71,31 +71,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Spike-wall opt-in
-    |--------------------------------------------------------------------------
-    |
-    | Mirrors the frontend's double guard (web/src/lib/spikes-guard.ts): the
-    | `/api/spikes/*` routes only exist when the app is running in local/
-    | testing AND this flag is explicitly on. Failing either half means the
-    | route is not registered at all, never merely forbidden.
-    |
-    */
-
-    'enable_spikes' => (bool) env('ENABLE_SPIKES', false),
-
-    /*
-    |--------------------------------------------------------------------------
     | Debug-throw opt-in
     |--------------------------------------------------------------------------
     |
     | STEP-14-deploy-hardening.md's demo-script route ("deliberately throw
-    | an exception, it appears in GlitchTip"). Same double-guard shape as
-    | `enable_spikes` immediately above: the route only EXISTS (checked
-    | inside the controller, not at route-registration time, so a test can
-    | flip it with Config::set) when the app is running in local/staging
-    | AND this flag is explicitly on — failing either half 404s rather than
-    | merely forbidding it, so it can never be hit in a real production
-    | environment "accidentally-on-purpose".
+    | an exception, it appears in GlitchTip"). A double guard: the route
+    | only EXISTS (checked inside the controller, not at route-registration
+    | time, so a test can flip it with Config::set) when the app is running
+    | in local/staging AND this flag is explicitly on — failing either half
+    | 404s rather than merely forbidding it, so it can never be hit in a
+    | real production environment "accidentally-on-purpose".
     |
     */
 

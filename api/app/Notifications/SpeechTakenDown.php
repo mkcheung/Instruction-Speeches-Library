@@ -3,10 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Speech;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * PLAN-ADMIN-DASHBOARD.md §5.5. Takedown wrote `metadata: []` and
@@ -40,22 +37,12 @@ use Illuminate\Notifications\Notification;
  * `speech.taken_down` case — a frontend concern tracked separately, same
  * as `CoachApplicationApproved`'s own docblock records for its type.
  */
-class SpeechTakenDown extends Notification implements ShouldQueue
+class SpeechTakenDown extends AppNotification
 {
-    use Queueable;
-
     public function __construct(
         private readonly Speech $speech,
         private readonly string $reason,
     ) {}
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail', 'database'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
@@ -64,14 +51,6 @@ class SpeechTakenDown extends Notification implements ShouldQueue
             ->line("An administrator has removed \"{$this->speech->title}\" from the library.")
             ->line("Reason given: {$this->reason}")
             ->line('Your commentary and review history are unaffected. If you believe this was a mistake, reply to this message and an administrator will look again.');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
-        return $this->toDatabase($notifiable);
     }
 
     /**

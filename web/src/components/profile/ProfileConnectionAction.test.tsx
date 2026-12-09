@@ -8,10 +8,10 @@ import { connectionApi } from '@/features/connection/connectionApi'
 import { authApi } from '@/features/auth/authApi'
 import type { FriendRelationship } from '@/features/connection/types'
 import { clearCookies, renderWithProviders } from '@/test/renderWithProviders'
+import { jsonResponse as json } from '@/test/fetchStub'
 
 const none: FriendRelationship = { state: 'none', direction: null, connection_id: null, connected_at: null }
 const accepted: FriendRelationship = { state: 'accepted', direction: null, connection_id: 901, connected_at: '2026-03-15T00:00:00Z' }
-function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }) }
 function setup(initial: FriendRelationship = none) {
   let relationship = initial
   let relationshipStatus = 200

@@ -36,7 +36,7 @@ class PurgeExpiredExportsCommand extends Command
     {
         $forceAgeSeconds = $this->option('force-age');
 
-        $query = DataExport::query()->where('status', 'ready');
+        $query = DataExport::query()->where('status', DataExport::STATUS_READY);
 
         $query = $forceAgeSeconds !== null
             ? $query->where('created_at', '<', now()->subSeconds((int) $forceAgeSeconds))

@@ -4,7 +4,6 @@ use App\Filament\Auth\MfaChallenge;
 use App\Filament\Resources\AuditLogResource;
 use App\Support\AdminWorkspaceAssets;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Support\Assets\Css;
@@ -14,7 +13,6 @@ use Filament\Support\Facades\FilamentAsset;
 require_once __DIR__.'/PanelHelpers.php';
 
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     Filament::setCurrentPanel('admin');
     renderPanelTablesWithoutIntl();
 });

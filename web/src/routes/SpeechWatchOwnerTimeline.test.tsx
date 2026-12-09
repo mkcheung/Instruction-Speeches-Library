@@ -30,6 +30,7 @@ import { playbackPreferences } from '@/lib/commentaryPlaybackPreference'
 import { clearCookies } from '@/test/renderWithProviders'
 import { stubFakeAudio } from '@/test/voiceAudio'
 import { voiceAsset } from '@/test/voiceFixtures'
+import { jsonResponse as json, deferred } from '@/test/fetchStub'
 
 function freshStore() { return configureStore({
   reducer: {
@@ -218,14 +219,6 @@ let unexpectedRequests: string[] = []
 const OWNER = '9003'
 const SAME_URL = 'https://media.example.test/shared.mp4'
 
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((yes) => { resolve = yes })
-  return { promise, resolve }
-}
-function json(value: unknown, status = 200) {
-  return new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
-}
 function account(id = OWNER) {
   return { user: { id, email: 'speaker@example.test', first_name: 'Sam', last_name: 'Speaker',
     username: 'speaker', display_name: 'Sam Speaker', email_verified: true,

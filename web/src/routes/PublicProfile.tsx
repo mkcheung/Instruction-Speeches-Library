@@ -11,6 +11,7 @@ import { useConnectionRefresh, useConnectionSession, useEligibleConnectionViewer
 import type { PublicProfile as PublicProfileType } from '@/features/profile/types'
 import NotFound from '@/routes/NotFound'
 import { profilePath } from '@/lib/profilePath'
+import { FullPageSpinner } from '@/components/ui/full-page-spinner'
 
 export interface PublicProfileOutletContext {
   profile: PublicProfileType
@@ -40,11 +41,7 @@ export default function PublicProfile() {
   useConnectionRefresh(relationship.refetch, canConnect)
 
   if (isLoading || (!profile && isFetchingProfile)) {
-    return (
-      <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
-        Loading…
-      </div>
-    )
+    return <FullPageSpinner />
   }
 
   // Normalization belongs to the API. Only a settled, successful response explicitly

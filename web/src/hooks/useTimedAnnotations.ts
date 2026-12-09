@@ -6,7 +6,8 @@ type AnnotationDriver = 'texttrack' | 'rvfc' | 'timeupdate'
 interface UseTimedAnnotationsOptions {
   /**
    * Defaults to `rvfc` per SPIKE-RESULTS.md, measured against a real
-   * H.264/AAC MP4 in `/__spikes`'s `CueTimingPanel` (STEP-00): `rvfc`
+   * H.264/AAC MP4 by STEP-00's spike-wall cue-timing panel (since
+   * removed): `rvfc`
    * averaged ~11.5ms in Chrome and ~23.4ms in Safari — both far more
    * consistent than `texttrack`, whose ~5.8ms Chrome vs. ~118.8ms Safari
    * split is exactly the WebKit `cuechange` regression R1 warns about

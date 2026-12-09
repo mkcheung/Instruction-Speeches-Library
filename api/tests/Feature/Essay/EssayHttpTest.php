@@ -5,7 +5,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
 use App\Policies\AnnotationPolicy;
-use Database\Seeders\RoleSeeder;
 
 /**
  * STEP-08-essay.md / the frozen STEP-08 backend contract: HTTP-level
@@ -28,17 +27,14 @@ function essayAcceptedInProgressReview(User $speaker, User $reviewer, ?Speech $s
 
 function essaySpeakerAndCoach(): array
 {
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     return [$speaker, $reviewer];
 }
 
 // 1. Reviewer writes essay, drafts persist across requests.
 it('lets a reviewer write an essay draft that persists across requests', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = essaySpeakerAndCoach();
     $review = essayAcceptedInProgressReview($speaker, $reviewer);
 
@@ -64,7 +60,6 @@ it('lets a reviewer write an essay draft that persists across requests', functio
 
 // 2. Speaker cannot read essay_html until essay_published_at is set.
 it('hides essay_html from the speaker until the essay is published', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = essaySpeakerAndCoach();
     $review = essayAcceptedInProgressReview($speaker, $reviewer);
 
@@ -88,13 +83,9 @@ it('hides essay_html from the speaker until the essay is published', function ()
 // 3. A second reviewer on the same speech cannot read the first reviewer's
 //    essay by any route.
 it('refuses a second reviewer on the same speech any read of the first reviewer\'s essay', function () {
-    $this->seed(RoleSeeder::class);
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewerA = User::factory()->create();
-    $reviewerA->assignRole('coach');
-    $reviewerB = User::factory()->create();
-    $reviewerB->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewerA = User::factory()->coach()->create();
+    $reviewerB = User::factory()->coach()->create();
 
     $speech = Speech::factory()->for($speaker)->create();
     $reviewA = essayAcceptedInProgressReview($speaker, $reviewerA, $speech);
@@ -129,7 +120,6 @@ it('refuses a second reviewer on the same speech any read of the first reviewer\
 //    fetched via the read endpoint — the read-time sanitizer must
 //    neutralize it even though the write-time sanitizer was bypassed.
 it('neutralizes a stored-XSS payload on read even when it bypassed the write-time sanitizer', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = essaySpeakerAndCoach();
     $review = essayAcceptedInProgressReview($speaker, $reviewer);
 
@@ -155,7 +145,6 @@ it('neutralizes a stored-XSS payload on read even when it bypassed the write-tim
 
 // 5. clearAnnotations does not clear the essay.
 it('leaves essay columns untouched when clearAnnotations empties the annotation set', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = essaySpeakerAndCoach();
     $review = essayAcceptedInProgressReview($speaker, $reviewer);
 
@@ -187,7 +176,6 @@ it('leaves essay columns untouched when clearAnnotations empties the annotation 
 
 // 6. A 30,000-word essay round-trips without truncation.
 it('round-trips a 30,000-word essay without truncation', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = essaySpeakerAndCoach();
     $review = essayAcceptedInProgressReview($speaker, $reviewer);
 
@@ -218,10 +206,8 @@ it('round-trips a 30,000-word essay without truncation', function () {
 
 // 7. Admin cannot call essay.update/essay.publish.
 it('forbids an admin from writing or publishing an essay even when a review row is forced under an admin id', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = essaySpeakerAndCoach();
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
 
     $review = essayAcceptedInProgressReview($speaker, $reviewer);
     $review->update(['reviewer_id' => $admin->id]); // forced, contrived — mirrors the annotation test's own shape
@@ -241,8 +227,7 @@ it('forbids an admin from writing or publishing an essay even when a review row 
 
     // The ordinary case too: an admin holding no review at all 404s before
     // authorize() is even reached, same shape as AnnotationController.
-    $ordinaryAdmin = User::factory()->create();
-    $ordinaryAdmin->assignRole('admin');
+    $ordinaryAdmin = User::factory()->admin()->create();
     $review->update(['reviewer_id' => $reviewer->id]); // restore
 
     $this->actingAs($ordinaryAdmin)->putJson("/api/speeches/{$review->speech_id}/essay", [
@@ -253,7 +238,6 @@ it('forbids an admin from writing or publishing an essay even when a review row 
 
 // 7. A literal "0" is a word: callback-less array_filter used to drop it.
 it('counts literal zero tokens in essay_words', function (string $html, int $expected) {
-    $this->seed(RoleSeeder::class);
     [$speaker, $reviewer] = essaySpeakerAndCoach();
     $review = essayAcceptedInProgressReview($speaker, $reviewer);
 

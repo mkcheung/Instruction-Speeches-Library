@@ -7,7 +7,8 @@ vi.mock('@/features/annotation/annotationApi', () => ({
 }))
 
 import { useVoiceInterjections } from '@/hooks/useVoiceInterjections'
-import { FakeAudio, deferred, playableVideo, restoreVoiceAudio, stubVoiceAudio, tick } from '@/test/voiceAudio'
+import { FakeAudio, playableVideo, restoreVoiceAudio, stubVoiceAudio, tick } from '@/test/voiceAudio'
+import { deferred } from '@/test/fetchStub'
 import { voiceNote as voice } from '@/test/voiceFixtures'
 
 describe('useVoiceInterjections', () => {

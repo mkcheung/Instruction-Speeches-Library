@@ -1,16 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { urlOf, methodOf } from '@/test/fetchStub'
 import { SpeechDeleteDialog } from '@/components/speech/SpeechDeleteDialog'
 import type { Speech } from '@/features/speech/types'
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore()}>{children}</Provider>
-}
+const wrapper = storeWrapper()
 
 const SPEECH: Speech = {
   id: 99,

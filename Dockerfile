@@ -61,10 +61,7 @@ COPY web/ .
 # Empty VITE_API_URL bakes in a relative `/api/...` fetch base — correct here
 # because nginx (the `nginx` stage below) serves this bundle and proxies
 # /api to app:9000 on the SAME origin, so no CORS is needed for the
-# containerized build. VITE_ENABLE_SPIKES is irrelevant to this stage: Vite
-# sets import.meta.env.DEV=false for a production build regardless, so
-# /__spikes 404s here by construction — it is only reachable through the
-# host-run `npm run dev` server, which is the intended dev-only path.
+# containerized build.
 ARG VITE_API_URL=""
 ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build

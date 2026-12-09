@@ -11,6 +11,7 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
 use App\Services\ReviewService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -132,52 +133,31 @@ class ReviewController extends Controller
     public function index(Request $request): JsonResponse
     {
         $reviewerId = $this->currentUser($request)->id;
-        $section = $request->query('section');
+        $requested = $request->query('section');
+
+        // Section key => [status/revocation filter, order column, direction].
+        // Array order is the response key order.
+        /** @var array<string, array{\Closure(Builder<Review>): Builder<Review>, string, 'asc'|'desc'}> $definitions */
+        $definitions = [
+            'invited' => [fn (Builder $q) => $q->where('status', 'invited')->whereNull('revoked_at'), 'invited_at', 'asc'],
+            'in_progress' => [fn (Builder $q) => $q->whereIn('status', ['accepted', 'in_progress'])->whereNull('revoked_at'), 'last_transition_at', 'asc'],
+            'published' => [fn (Builder $q) => $q->where('status', 'published')->whereNull('revoked_at'), 'last_transition_at', 'desc'],
+            'revoked' => [fn (Builder $q) => $q->whereNotNull('revoked_at'), 'last_transition_at', 'desc'],
+        ];
+
         $sections = [];
 
-        if ($section === null || $section === 'invited') {
-            $sections['invited'] = ReviewResource::collection(
-                Review::query()
-                    ->with('speech.user')
-                    ->where('reviewer_id', $reviewerId)
-                    ->where('status', 'invited')
-                    ->whereNull('revoked_at')
-                    ->orderBy('invited_at', 'asc')
-                    ->get()
-            );
-        }
+        foreach ($definitions as $key => [$filter, $orderColumn, $direction]) {
+            if ($requested !== null && $requested !== $key) {
+                continue;
+            }
 
-        if ($section === null || $section === 'in_progress') {
-            $sections['in_progress'] = ReviewResource::collection(
+            $sections[$key] = ReviewResource::collection(
                 Review::query()
                     ->with('speech.user')
                     ->where('reviewer_id', $reviewerId)
-                    ->whereIn('status', ['accepted', 'in_progress'])
-                    ->whereNull('revoked_at')
-                    ->orderBy('last_transition_at', 'asc')
-                    ->get()
-            );
-        }
-
-        if ($section === null || $section === 'published') {
-            $sections['published'] = ReviewResource::collection(
-                Review::query()
-                    ->with('speech.user')
-                    ->where('reviewer_id', $reviewerId)
-                    ->where('status', 'published')
-                    ->whereNull('revoked_at')
-                    ->orderBy('last_transition_at', 'desc')
-                    ->get()
-            );
-        }
-
-        if ($section === null || $section === 'revoked') {
-            $sections['revoked'] = ReviewResource::collection(
-                Review::query()
-                    ->with('speech.user')
-                    ->where('reviewer_id', $reviewerId)
-                    ->whereNotNull('revoked_at')
-                    ->orderBy('last_transition_at', 'desc')
+                    ->tap($filter)
+                    ->orderBy($orderColumn, $direction)
                     ->get()
             );
         }

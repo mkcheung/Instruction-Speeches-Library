@@ -2,9 +2,6 @@
 
 namespace App\Exceptions;
 
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -16,12 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
  * state (see the service's own docblock), so this is the read-back check
  * that turns "the write silently no-opped" into a clean 403 for the caller.
  */
-class ConnectionBlockedException extends RuntimeException
+class ConnectionBlockedException extends JsonMessageException
 {
-    public function render(Request $request): JsonResponse
+    protected function status(): int
     {
-        return new JsonResponse([
-            'message' => $this->getMessage(),
-        ], Response::HTTP_FORBIDDEN);
+        return Response::HTTP_FORBIDDEN;
     }
 }

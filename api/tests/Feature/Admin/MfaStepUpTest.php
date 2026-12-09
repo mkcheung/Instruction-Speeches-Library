@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Support\AdminLoginDestination;
 use App\Support\FilamentMfaStamp;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Illuminate\Testing\TestResponse;
@@ -14,10 +13,7 @@ use Livewire\Drawer\Utils;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
-/** Regression coverage for shared password login followed by dedicated admin MFA. */
-beforeEach(function () {
-    $this->seed(RoleSeeder::class);
-});
+// Regression coverage for shared password login followed by dedicated admin MFA.
 
 function mfaEnrolledAdmin(string $role = Role::ADMIN): array
 {
@@ -70,8 +66,7 @@ it('redirects a non-enrolled admin to the set-up page from /control-panel, not t
     // a real session-authenticated request always re-loads the user via a
     // full `SELECT *`, so this gap is a test-harness artifact of
     // `actingAs()`, not a reachable production path.
-    $admin = User::factory()->create(['two_factor_secret' => null]);
-    $admin->assignRole(Role::ADMIN);
+    $admin = User::factory()->admin()->create(['two_factor_secret' => null]);
     // Deliberately no `saveAppAuthenticationSecret()` call — not enrolled.
 
     $response = $this->actingAs($admin)->get('/control-panel');
@@ -80,8 +75,7 @@ it('redirects a non-enrolled admin to the set-up page from /control-panel, not t
 });
 
 it('redirects a non-enrolled admin to the set-up page from the challenge route too', function () {
-    $admin = User::factory()->create(['two_factor_secret' => null]);
-    $admin->assignRole(Role::ADMIN);
+    $admin = User::factory()->admin()->create(['two_factor_secret' => null]);
 
     $response = $this->actingAs($admin)->get(route(MfaChallenge::getRouteName(Filament::getDefaultPanel())));
 
@@ -89,8 +83,7 @@ it('redirects a non-enrolled admin to the set-up page from the challenge route t
 });
 
 it('403s a member reaching the challenge URL directly — it is an authenticated admin surface like any other', function () {
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
+    $member = User::factory()->member()->create();
 
     $response = $this->actingAs($member)->get(route(MfaChallenge::getRouteName(Filament::getDefaultPanel())));
 
@@ -131,8 +124,7 @@ it('does not throw for an anonymous visitor to Horizon — the middleware is a n
 });
 
 it('does not throw for an authenticated non-admin hitting Horizon either', function () {
-    $member = User::factory()->create();
-    $member->assignRole(Role::MEMBER);
+    $member = User::factory()->member()->create();
 
     $response = $this->actingAs($member)->get('/horizon/api/stats');
 
@@ -237,8 +229,7 @@ it('wipes a stamp on a fresh password-only web-guard login — the resolved Q3 s
     // password-only Fortify login on the same browser session — inheriting
     // a valid second-factor proof without ever presenting one.
     $password = 'correct-horse-battery-staple';
-    $admin = User::factory()->create(['password' => bcrypt($password)]);
-    $admin->assignRole(Role::ADMIN);
+    $admin = User::factory()->admin()->create(['password' => bcrypt($password)]);
 
     mfaStampSession($admin);
     expect(FilamentMfaStamp::isValid($admin))->toBeTrue();

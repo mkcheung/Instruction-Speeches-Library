@@ -4,7 +4,6 @@ use App\Models\Speech;
 use App\Models\User;
 use App\Services\SpeechDeletionService;
 use App\Support\SpeechDeletionReason;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -17,14 +16,9 @@ use Illuminate\Support\Facades\Gate;
  * the ability a speaker owns alone.
  */
 it('grants updateDetails/destroyOwn to the owner only, denying a non-owner and an admin alike', function () {
-    $this->seed(RoleSeeder::class);
-
-    $owner = User::factory()->create();
-    $owner->assignRole('member');
-    $stranger = User::factory()->create();
-    $stranger->assignRole('member');
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $owner = User::factory()->member()->create();
+    $stranger = User::factory()->member()->create();
+    $admin = User::factory()->admin()->create();
 
     $speech = Speech::factory()->for($owner)->create();
 
@@ -52,14 +46,9 @@ it('grants updateDetails/destroyOwn to the owner only, denying a non-owner and a
  * the fall-through, not a coincidence of the two producing the same answer.
  */
 it('an admin reaches speech.update/speech.delete through the real policy, not the Gate::before blanket bypass', function () {
-    $this->seed(RoleSeeder::class);
-
-    $owner = User::factory()->create();
-    $owner->assignRole('member');
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole('super_admin');
+    $owner = User::factory()->member()->create();
+    $admin = User::factory()->admin()->create();
+    $superAdmin = User::factory()->superAdmin()->create();
 
     $speech = Speech::factory()->for($owner)->create();
 
@@ -82,14 +71,9 @@ it('an admin reaches speech.update/speech.delete through the real policy, not th
  * merely the UI.
  */
 it('denies restore to every admin tier for an owner-deleted speech, even though the policy normally grants admin-tier', function () {
-    $this->seed(RoleSeeder::class);
-
-    $owner = User::factory()->create();
-    $owner->assignRole('member');
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole('super_admin');
+    $owner = User::factory()->member()->create();
+    $admin = User::factory()->admin()->create();
+    $superAdmin = User::factory()->superAdmin()->create();
 
     $speech = Speech::factory()->for($owner)->create();
     app(SpeechDeletionService::class)->deleteOwn($speech);

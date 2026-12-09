@@ -111,8 +111,8 @@ class E2ESeeder extends Seeder
      *
      * ⚠️ Fortify's own two-factor feature is NOT enabled
      * (`config/fortify.php` lists registration, resetPasswords,
-     * emailVerification, updateProfileInformation, updatePasswords and
-     * nothing else), so `RedirectIfTwoFactorAuthenticatable` is absent
+     * emailVerification, updatePasswords and nothing else), so
+     * `RedirectIfTwoFactorAuthenticatable` is absent
      * from the login pipeline and these columns cannot affect the SPA
      * login for these two accounts. If that feature is ever switched on,
      * `E2ESeederRolesTest`'s `postJson('/login')` assertions for
@@ -257,8 +257,6 @@ class E2ESeeder extends Seeder
                     'display_name' => "{$user->first_name} {$user->last_name}",
                     'bio' => "E2E fixture profile for the {$role} role.",
                     'location' => 'Fixture City',
-                    'timezone' => 'UTC',
-                    'locale' => 'en',
                     'onboarding_completed_at' => $timestamp,
                     'created_at' => $timestamp,
                     'updated_at' => $timestamp,
@@ -442,7 +440,6 @@ class E2ESeeder extends Seeder
                 'speech_id' => $speech->id,
                 'kind' => 'video',
                 'format' => 'mp4',
-                'rendition' => 'source',
                 'disk' => 'media',
                 'path' => 'e2e/9101/source.mp4',
                 'original_filename' => 'e2e-fixture.mp4',

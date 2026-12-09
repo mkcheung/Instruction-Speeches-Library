@@ -6,14 +6,12 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\SpeechAsset;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     $this->owner = User::factory()->create();
     $this->owner->assignRole('member');
     $this->coach = User::factory()->create();
@@ -123,11 +121,9 @@ it('rejects point Undo when a range has occupied its freed position', function (
 
 it('does not turn point restore into an admin or peer bypass', function () {
     $point = Annotation::factory()->for($this->review)->create(['timing_type' => 'point', 'deleted_at' => now()]);
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
     $this->actingAs($admin)->postJson("{$this->url}/{$point->id}/restore-point")->assertNotFound();
-    $peer = User::factory()->create();
-    $peer->assignRole('coach');
+    $peer = User::factory()->coach()->create();
     Review::factory()->accepted()->create(['speech_id' => $this->speech->id, 'speech_owner_id' => $this->owner->id, 'reviewer_id' => $peer->id]);
     $this->actingAs($peer)->postJson("{$this->url}/{$point->id}/restore-point")->assertNotFound();
 });

@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Services\CoachApplicationDecisionService;
 use App\Support\AuditAction;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -43,7 +42,6 @@ require_once __DIR__.'/PanelHelpers.php';
  * `PanelModerationTest` together with the actions they pin (§10).
  */
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     Filament::setCurrentPanel('admin');
     renderPanelTablesWithoutIntl();
     Storage::fake('application_documents');
@@ -460,6 +458,93 @@ it('refreshes the record when the service refuses mid-request, so a stale page s
         ->assertSchemaComponentStateSet('status', 'rejected')
         ->assertActionHidden('approve')
         ->assertActionHidden('reject');
+});
+
+// ---------------------------------------------------------------------
+// Tier 2 #29 — explicit Start review (submitted -> under_review)
+// ---------------------------------------------------------------------
+
+it('starts review: under_review, one audit row, a success notification, then Start review hidden', function () {
+    $applicant = panelMember();
+    $applicant->forceFill(['username' => 'alice'])->save();
+    $application = reviewApplication($applicant);
+
+    reviewPage(panelAdmin(), $application)
+        ->assertActionVisible('startReview')
+        ->callAction('startReview')
+        ->assertHasNoActionErrors()
+        ->assertNotified('Under review: alice.')
+        ->assertSchemaComponentStateSet('status', 'under_review')
+        ->assertActionHidden('startReview')
+        ->assertActionVisible('approve')
+        ->assertActionVisible('reject');
+
+    expect($application->fresh()->status)->toBe('under_review')
+        ->and(AuditLog::query()->where('action', AuditAction::COACH_APPLICATION_REVIEW_STARTED)->count())->toBe(1);
+});
+
+it('hides Start review unless the application is submitted, and mounting it is a no-op', function (string $status) {
+    $application = reviewApplication(panelMember(), $status);
+
+    reviewPage(panelAdmin(), $application)
+        ->assertActionHidden('startReview')
+        ->mountAction('startReview')
+        ->assertActionNotMounted();
+
+    expect($application->fresh()->status)->toBe($status)
+        ->and(AuditLog::query()->where('action', AuditAction::COACH_APPLICATION_REVIEW_STARTED)->count())->toBe(0);
+})->with(['under_review', 'approved', 'rejected', 'withdrawn']);
+
+it('hole 3: Start review is authorized inside the closure too', function () {
+    Gate::before(fn ($user, string $ability) => $ability === 'role.assign' ? false : null);
+    $this->mock(CoachApplicationDecisionService::class, fn ($mock) => $mock->shouldNotReceive('beginReview'));
+
+    $application = reviewApplication(panelMember());
+
+    reviewPage(panelAdmin(), $application)
+        ->callAction('startReview')
+        ->assertNotified('This action is unauthorized.');
+
+    expect($application->fresh()->status)->toBe('submitted')
+        ->and(AuditLog::query()->where('action', AuditAction::COACH_APPLICATION_REVIEW_STARTED)->count())->toBe(0);
+});
+
+it('stops offering Start review on the next round trip once someone else approved', function () {
+    $application = reviewApplication(panelMember());
+    reviewDocument($application);
+
+    $page = reviewPage(panelAdmin(), $application)->assertActionVisible('startReview');
+
+    app(CoachApplicationDecisionService::class)->approve(panelAdmin(), CoachApplication::query()->findOrFail($application->id), 'Yes.');
+
+    $page->callAction('startReview')
+        ->assertActionHidden('startReview');
+
+    expect($application->fresh()->status)->toBe('approved')
+        ->and(AuditLog::query()->where('action', AuditAction::COACH_APPLICATION_REVIEW_STARTED)->count())->toBe(0);
+});
+
+it('refreshes the record when Start review is refused mid-request, keeping the approval', function () {
+    // The approval lands between this request's hydrate and the service's
+    // row lock; the real service then 409s rather than overwrite it.
+    $application = reviewApplication(panelMember());
+    reviewDocument($application);
+
+    $this->mock(CoachApplicationDecisionService::class, fn ($mock) => $mock->shouldReceive('beginReview')->once()
+        ->andReturnUsing(function () use ($application): void {
+            CoachApplication::query()->whereKey($application->id)->update(['status' => 'approved', 'decided_at' => now()]);
+
+            abort(409, 'Someone else decided first.');
+        }));
+
+    reviewPage(panelAdmin(), $application)
+        ->callAction('startReview')
+        ->assertNotified('Someone else decided first.')
+        ->assertSchemaComponentStateSet('status', 'approved')
+        ->assertActionHidden('startReview')
+        ->assertActionHidden('approve');
+
+    expect($application->fresh()->status)->toBe('approved');
 });
 
 // ---------------------------------------------------------------------
@@ -1005,7 +1090,7 @@ it('hides both links when no other undecided application exists, but keeps them 
         ->assertActionHidden('nextUndecided');
 });
 
-it('orders the header actions previous, next, approve, reject', function () {
+it('orders the header actions previous, next, start review, approve, reject', function () {
     $current = queueApplication('submitted', 2);
     queueApplication('submitted', 1);
 
@@ -1014,8 +1099,8 @@ it('orders the header actions previous, next, approve, reject', function () {
         reviewPage(panelAdmin(), $current)->instance()->getCachedHeaderActions(),
     );
 
-    expect(array_values(array_intersect($names, ['previousUndecided', 'nextUndecided', 'approve', 'reject'])))
-        ->toBe(['previousUndecided', 'nextUndecided', 'approve', 'reject']);
+    expect(array_values(array_intersect($names, ['previousUndecided', 'nextUndecided', 'startReview', 'approve', 'reject'])))
+        ->toBe(['previousUndecided', 'nextUndecided', 'startReview', 'approve', 'reject']);
 });
 
 it('looks up each neighbour at most once per direction while the page renders', function () {

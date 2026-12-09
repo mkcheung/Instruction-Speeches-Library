@@ -3,7 +3,6 @@
 use App\Http\Middleware\CheckUserIsActive;
 use App\Models\User;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Route;
@@ -267,7 +266,6 @@ it('evicts a suspended ADMIN from /control-panel, which the web group does not c
     // registrations reach exactly none of these routes — without
     // AdminPanelProvider's own entry a suspended admin keeps full panel
     // access.
-    test()->seed(RoleSeeder::class);
 
     $admin = loggedInForReal([Role::ADMIN]);
 

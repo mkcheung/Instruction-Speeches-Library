@@ -7,6 +7,7 @@ import { captureAnnotationTime, formatAnnotationTime, validateAnnotationPoint } 
 import { isPointAnnotation, type Annotation } from '@/features/annotation/types'
 import { newClientUuid } from '@/lib/uuid'
 import { isDefinitiveAnnotationFailure } from '@/lib/annotationSaveOutcome'
+import { useBeforeUnloadGuard } from '@/hooks/useBeforeUnloadGuard'
 
 const MAX_RECORDING_MS = 90_000
 type RecorderState = 'idle' | 'requesting' | 'recording' | 'preview' | 'denied' | 'no-device' | 'unsupported' | 'error'
@@ -125,12 +126,7 @@ export function VoiceRecorder({ speechId, reviewId, videoEl, durationMs = null, 
       stopMediaStream(streamRef.current)
     }
   }, [])
-  useEffect(() => {
-    if (!pending) return
-    const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
-    window.addEventListener('beforeunload', guard)
-    return () => window.removeEventListener('beforeunload', guard)
-  }, [pending])
+  useBeforeUnloadGuard(pending)
 
   const clearTimer = () => {
     if (stopTimerRef.current !== null) window.clearTimeout(stopTimerRef.current)

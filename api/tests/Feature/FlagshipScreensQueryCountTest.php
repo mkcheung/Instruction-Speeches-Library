@@ -5,7 +5,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\SpeechAsset;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,14 +64,9 @@ use Illuminate\Support\Facades\DB;
  * just a different query shape.
  */
 it('loads the annotation-authoring and speech-detail screens without N+1 queries', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewerA = User::factory()->create();
-    $reviewerA->assignRole('coach');
-    $reviewerB = User::factory()->create();
-    $reviewerB->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewerA = User::factory()->coach()->create();
+    $reviewerB = User::factory()->coach()->create();
 
     $speech = Speech::factory()->for($speaker)->create();
 

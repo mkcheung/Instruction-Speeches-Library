@@ -6,7 +6,6 @@ use App\Models\CoachApplication;
 use App\Models\User;
 use App\Notifications\CoachApplicationApproved;
 use App\Services\CoachApplicationDecisionService;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Notification;
@@ -18,9 +17,7 @@ function minimalPdfBytes(): string
 }
 
 it('saves a draft on the first call, then submits on the second, matching the two-step applicant flow', function () {
-    $this->seed(RoleSeeder::class);
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $member = User::factory()->member()->create();
 
     $draft = $this->actingAs($member)->postJson('/api/coach-applications', [
         'statement' => 'I have ten years of coaching experience.',
@@ -47,9 +44,7 @@ it('saves a draft on the first call, then submits on the second, matching the tw
 it('uploads up to two PDF documents and queues a scan job for each', function () {
     Bus::fake();
     Storage::fake('application_documents');
-    $this->seed(RoleSeeder::class);
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $member = User::factory()->member()->create();
 
     $this->actingAs($member)->postJson('/api/coach-applications', ['statement' => 'Statement.'])->assertCreated();
     $application = CoachApplication::query()->where('user_id', $member->id)->firstOrFail();
@@ -67,9 +62,7 @@ it('uploads up to two PDF documents and queues a scan job for each', function ()
 
 it('rejects a non-PDF upload by magic bytes even with a .pdf extension and correct mime', function () {
     Storage::fake('application_documents');
-    $this->seed(RoleSeeder::class);
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $member = User::factory()->member()->create();
     $this->actingAs($member)->postJson('/api/coach-applications', ['statement' => 'Statement.'])->assertCreated();
     $application = CoachApplication::query()->where('user_id', $member->id)->firstOrFail();
 
@@ -82,9 +75,7 @@ it('rejects a non-PDF upload by magic bytes even with a .pdf extension and corre
 
 it('rejects a third document on an application that already has two', function () {
     Storage::fake('application_documents');
-    $this->seed(RoleSeeder::class);
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $member = User::factory()->member()->create();
     $this->actingAs($member)->postJson('/api/coach-applications', ['statement' => 'Statement.'])->assertCreated();
     $application = CoachApplication::query()->where('user_id', $member->id)->firstOrFail();
 
@@ -102,16 +93,13 @@ it('rejects a third document on an application that already has two', function (
 
 it('a coach approval routes through RoleAssignmentService and reaches the reviewer directory immediately', function () {
     Notification::fake();
-    $this->seed(RoleSeeder::class);
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $admin = User::factory()->admin()->create();
     // Onboarded (has a username) — `scopeReviewerCandidates()` now
     // requires `whereNotNull('username')` (User.php) so a directory row
     // always has a resolvable `/u/{username}` profile; this test is about
     // coach approval reaching the directory, not about the onboarding
     // gate, so give the member the username that gate expects.
-    $member = User::factory()->create(['username' => 'reviewercandidate']);
-    $member->assignRole('member');
+    $member = User::factory()->member()->create(['username' => 'reviewercandidate']);
 
     $this->actingAs($member)->postJson('/api/coach-applications', ['statement' => 'Statement.'])->assertCreated();
     $this->actingAs($member)->postJson('/api/coach-applications', ['statement' => 'Statement.'])->assertCreated();
@@ -136,11 +124,8 @@ it('a coach approval routes through RoleAssignmentService and reaches the review
 });
 
 it('an admin cannot submit, withdraw, or upload documents to someone else\'s application', function () {
-    $this->seed(RoleSeeder::class);
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $admin = User::factory()->admin()->create();
+    $member = User::factory()->member()->create();
 
     $this->actingAs($member)->postJson('/api/coach-applications', ['statement' => 'Statement.'])->assertCreated();
     $application = CoachApplication::query()->where('user_id', $member->id)->firstOrFail();
@@ -154,11 +139,8 @@ it('an admin cannot submit, withdraw, or upload documents to someone else\'s app
 it('reapplying after rejection creates a new draft row; the decided row keeps its decision and documents', function () {
     Bus::fake();
     Storage::fake('application_documents');
-    $this->seed(RoleSeeder::class);
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $admin = User::factory()->admin()->create();
+    $member = User::factory()->member()->create();
 
     $this->actingAs($member)->postJson('/api/coach-applications', ['statement' => 'First attempt.'])->assertCreated();
     $old = CoachApplication::query()->where('user_id', $member->id)->firstOrFail();
@@ -219,9 +201,7 @@ it('reapplying after rejection creates a new draft row; the decided row keeps it
 it('refuses coach-application writes once account erasure has started, leaving no staged object', function () {
     Bus::fake();
     Storage::fake('application_documents');
-    $this->seed(RoleSeeder::class);
-    $member = User::factory()->create();
-    $member->assignRole('member');
+    $member = User::factory()->member()->create();
 
     $this->actingAs($member)->postJson('/api/coach-applications', ['statement' => 'Statement.'])->assertCreated();
     $application = CoachApplication::query()->where('user_id', $member->id)->firstOrFail();

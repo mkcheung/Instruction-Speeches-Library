@@ -2,9 +2,6 @@
 
 namespace App\Exceptions;
 
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -24,17 +21,15 @@ use Symfony\Component\HttpFoundation\Response;
  * exception without its own try/catch (every current caller happens to
  * have one; a future one might not) would have surfaced a raw 500.
  */
-class LastAdministratorException extends RuntimeException
+class LastAdministratorException extends JsonMessageException
 {
     public function __construct(string $message = 'This action would leave the system with no administrator.')
     {
         parent::__construct($message);
     }
 
-    public function render(Request $request): JsonResponse
+    protected function status(): int
     {
-        return new JsonResponse([
-            'message' => $this->getMessage(),
-        ], Response::HTTP_CONFLICT);
+        return Response::HTTP_CONFLICT;
     }
 }

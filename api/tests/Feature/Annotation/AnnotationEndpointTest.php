@@ -5,7 +5,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
 use App\Policies\AnnotationPolicy;
-use Database\Seeders\RoleSeeder;
 
 /**
  * STEP-06-watch-commentary.md / MODERNIZATION_PLAN §7.3, §8.5. HTTP-level
@@ -24,12 +23,8 @@ function makeAcceptedReview(User $speaker, User $reviewer, ?Speech $speech = nul
 }
 
 it('never shows the speaker a draft written after publication', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
     $review->update(['status' => 'published', 'first_published_at' => now(), 'last_published_at' => now()]);
@@ -59,12 +54,8 @@ it('never shows the speaker a draft written after publication', function () {
 });
 
 it('lets the author see every row, including drafts, but denies a revoked author entirely (tombstone)', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
     Annotation::factory()->for($review)->create(['start_seconds' => 5.0]);
@@ -84,14 +75,9 @@ it('lets the author see every row, including drafts, but denies a revoked author
 });
 
 it('lets an admin read unconditionally and never trips the dual-role assert for a clean review', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
+    $admin = User::factory()->admin()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
     Annotation::factory()->for($review)->create(['start_seconds' => 1.0]);
@@ -110,12 +96,8 @@ it('lets an admin read unconditionally and never trips the dual-role assert for 
 });
 
 it('returns 404 when review_id belongs to a different speech', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $speechA = Speech::factory()->for($speaker)->create();
     $speechB = Speech::factory()->for($speaker)->create();
@@ -127,10 +109,7 @@ it('returns 404 when review_id belongs to a different speech', function () {
 });
 
 it('returns 422 when review_id is missing', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     $response = $this->actingAs($speaker)->getJson("/api/speeches/{$speech->id}/annotations");
@@ -139,12 +118,8 @@ it('returns 422 when review_id is missing', function () {
 });
 
 it('orders annotations by start_seconds then id', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
 
@@ -166,12 +141,8 @@ it('orders annotations by start_seconds then id', function () {
 });
 
 it('returns 200 with an empty array, never 404, when a review has no annotations', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
 
@@ -182,12 +153,8 @@ it('returns 200 with an empty array, never 404, when a review has no annotations
 });
 
 it('matches the frozen contract\'s response shape exactly', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create(['first_name' => 'Jane', 'last_name' => 'Coach']);
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create(['first_name' => 'Jane', 'last_name' => 'Coach']);
 
     $review = makeAcceptedReview($speaker, $reviewer);
     $annotation = Annotation::factory()->for($review)->create([
@@ -224,12 +191,8 @@ it('matches the frozen contract\'s response shape exactly', function () {
  * commentary yet" empty state unreachable.
  */
 it('lets the speaker open an accepted reviewer\'s track and get an honest empty set, not a 403', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
 
@@ -242,12 +205,8 @@ it('lets the speaker open an accepted reviewer\'s track and get an honest empty 
 });
 
 it('still hides an in_progress reviewer\'s drafts from the speaker while the track is readable', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
     $review->update(['status' => 'in_progress']);
@@ -267,12 +226,8 @@ it('still hides an in_progress reviewer\'s drafts from the speaker while the tra
 });
 
 it('still refuses the speaker a review that never reached an access-granting status', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
     $review->update(['status' => 'invited']);
@@ -283,14 +238,9 @@ it('still refuses the speaker a review that never reached an access-granting sta
 });
 
 it('still refuses a stranger every access-granting status', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $reviewer = User::factory()->create();
-    $reviewer->assignRole('coach');
-    $stranger = User::factory()->create();
-    $stranger->assignRole('member');
+    $speaker = User::factory()->member()->create();
+    $reviewer = User::factory()->coach()->create();
+    $stranger = User::factory()->member()->create();
 
     $review = makeAcceptedReview($speaker, $reviewer);
 

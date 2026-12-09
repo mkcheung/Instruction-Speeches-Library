@@ -4,10 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Review;
 use App\Support\FrontendUrl;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * MODERNIZATION_PLAN §7.5 (in-app bell) — dispatched by
@@ -21,19 +18,9 @@ use Illuminate\Notifications\Notification;
  * `FrontendUrl::to()` (App\Support\FrontendUrl), not the bare `url()`
  * helper, which resolves against the API's own origin.
  */
-class ReviewInvited extends Notification implements ShouldQueue
+class ReviewInvited extends AppNotification
 {
-    use Queueable;
-
     public function __construct(private readonly Review $review) {}
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail', 'database'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
@@ -79,14 +66,6 @@ class ReviewInvited extends Notification implements ShouldQueue
             ->when($this->review->invitation_message, fn (MailMessage $mail) => $mail->line('They left you a personal note — open your dashboard to read it.'))
             ->action('View invitation', FrontendUrl::to('/dashboard'))
             ->line('You can accept or decline from your reviewer dashboard.');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
-        return $this->toDatabase($notifiable);
     }
 
     /**

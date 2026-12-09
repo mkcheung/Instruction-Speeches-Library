@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Storage;
  * the presigned URL directly" — the playback-url endpoint itself must
  * refuse a non-owner (the presigned URL it would otherwise hand out is a
  * standing grant for its TTL, so the refusal has to happen before signing).
- * Mocks the Storage facade the same way PresignEndpointTest/MediaUrlSignerTest
- * do, since real SeaweedFS isn't reachable here.
+ * Mocks the Storage facade the same way MediaUrlSignerTest
+ * does, since real SeaweedFS isn't reachable here.
  */
 it('returns a presigned playback URL to the owner of a ready asset', function () {
     $user = User::factory()->create();

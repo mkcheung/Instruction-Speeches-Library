@@ -8,7 +8,6 @@ use App\Notifications\CoachApplicationApproved;
 use App\Notifications\CoachApplicationRejected;
 use App\Services\CoachApplicationDecisionService;
 use App\Support\AuditAction;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -22,11 +21,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 function decisionFixture(string $status = 'submitted', bool $withCleanDocument = true): array
 {
-    test()->seed(RoleSeeder::class);
-    $admin = User::factory()->create();
-    $admin->assignRole('admin');
-    $applicant = User::factory()->create(['username' => 'applicantone']);
-    $applicant->assignRole('member');
+    $admin = User::factory()->admin()->create();
+    $applicant = User::factory()->member()->create(['username' => 'applicantone']);
     $application = CoachApplication::query()->create(['user_id' => $applicant->id, 'status' => $status, 'statement' => 's']);
 
     if ($withCleanDocument) {
@@ -139,8 +135,7 @@ it('draft and withdrawn applications return a controlled 409', function (string 
 it('reauthorizes with a fresh actor: a demoted admin cannot decide, even a duplicate', function () {
     Notification::fake();
     [$admin, $applicant, $application] = decisionFixture();
-    $other = User::factory()->create();
-    $other->assignRole('admin');
+    $other = User::factory()->admin()->create();
     $staleActor = User::query()->findOrFail($other->id);
     $staleActor->hasRole('admin'); // warm the in-memory role cache
 
@@ -283,3 +278,89 @@ it('approval is a 409 once the applicant\'s erasure has started, while rejection
     app(CoachApplicationDecisionService::class)->reject($admin, $application, 'No.');
     expect($application->fresh()->status)->toBe('rejected');
 });
+
+// Tier 2 #29: the explicit admin "Start review" claim.
+
+it('beginReview moves submitted to under_review with one audit row and no notification', function () {
+    Notification::fake();
+    [$admin, $applicant, $application] = decisionFixture();
+
+    app(CoachApplicationDecisionService::class)->beginReview($admin, $application);
+
+    $audit = AuditLog::query()->where('action', AuditAction::COACH_APPLICATION_REVIEW_STARTED)->sole();
+    expect($application->status)->toBe('under_review')
+        ->and($application->fresh()->status)->toBe('under_review')
+        ->and($audit->actor_id)->toBe($admin->id)
+        ->and($audit->subject_type)->toBe(CoachApplication::class)
+        ->and($audit->subject_id)->toBe($application->id)
+        ->and($audit->metadata)->toBe(['applicant_id' => $applicant->id]);
+    Notification::assertNothingSent();
+});
+
+it('repeating beginReview is a no-op with no second audit row', function () {
+    Notification::fake();
+    [$admin, , $application] = decisionFixture();
+    $stale = CoachApplication::query()->findOrFail($application->id);
+
+    app(CoachApplicationDecisionService::class)->beginReview($admin, $application);
+    app(CoachApplicationDecisionService::class)->beginReview($admin, $stale);
+
+    expect($stale->status)->toBe('under_review')
+        ->and(decisionAuditCount(AuditAction::COACH_APPLICATION_REVIEW_STARTED))->toBe(1);
+    Notification::assertNothingSent();
+});
+
+it('a stale submitted snapshot cannot overwrite a decided or withdrawn row with under_review', function (string $outcome) {
+    Notification::fake();
+    [$admin, , $application] = decisionFixture();
+    $stale = CoachApplication::query()->findOrFail($application->id);
+
+    match ($outcome) {
+        'approved' => app(CoachApplicationDecisionService::class)->approve($admin, $application, 'Yes.'),
+        'rejected' => app(CoachApplicationDecisionService::class)->reject($admin, $application, 'No.'),
+        'withdrawn' => $application->withdraw(),
+    };
+
+    try {
+        app(CoachApplicationDecisionService::class)->beginReview($admin, $stale);
+        $this->fail('expected 409');
+    } catch (HttpException $e) {
+        expect($e->getStatusCode())->toBe(409);
+    }
+
+    expect($application->fresh()->status)->toBe($outcome)
+        ->and(decisionAuditCount(AuditAction::COACH_APPLICATION_REVIEW_STARTED))->toBe(0);
+})->with(['approved', 'rejected', 'withdrawn']);
+
+it('beginReview on a draft is a 409', function () {
+    [$admin, , $application] = decisionFixture('draft');
+
+    expect(fn () => app(CoachApplicationDecisionService::class)->beginReview($admin, $application))
+        ->toThrow(HttpException::class);
+    expect($application->fresh()->status)->toBe('draft')
+        ->and(decisionAuditCount(AuditAction::COACH_APPLICATION_REVIEW_STARTED))->toBe(0);
+});
+
+it('beginReview reauthorizes with a fresh actor: a demoted admin is refused', function () {
+    [, , $application] = decisionFixture();
+    $other = User::factory()->admin()->create();
+    $staleActor = User::query()->findOrFail($other->id);
+    $staleActor->hasRole('admin'); // warm the in-memory role cache
+    User::query()->findOrFail($other->id)->removeRole('admin');
+
+    expect(fn () => app(CoachApplicationDecisionService::class)->beginReview($staleActor, $application))
+        ->toThrow(AuthorizationException::class);
+    expect($application->fresh()->status)->toBe('submitted')
+        ->and(decisionAuditCount(AuditAction::COACH_APPLICATION_REVIEW_STARTED))->toBe(0);
+});
+
+it('approve and reject still work from under_review', function (string $verb, string $outcome) {
+    Notification::fake();
+    [$admin, $applicant, $application] = decisionFixture();
+    app(CoachApplicationDecisionService::class)->beginReview($admin, $application);
+
+    app(CoachApplicationDecisionService::class)->{$verb}($admin, $application, 'Reason.');
+
+    expect($application->fresh()->status)->toBe($outcome)
+        ->and($applicant->fresh()->hasRole('coach'))->toBe($outcome === 'approved');
+})->with([['approve', 'approved'], ['reject', 'rejected']]);

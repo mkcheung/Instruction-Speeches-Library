@@ -6,7 +6,8 @@ const loadAudio = vi.hoisted(() => vi.fn())
 vi.mock('@/features/annotation/annotationApi', () => ({ useLazyGetVoiceAudioUrlQuery: () => [loadAudio] }))
 
 import { useVoiceInterjections } from '@/hooks/useVoiceInterjections'
-import { FakeAudio, deferred, playableVideo, restoreVoiceAudio, stubVoiceAudio } from '@/test/voiceAudio'
+import { FakeAudio, playableVideo, restoreVoiceAudio, stubVoiceAudio } from '@/test/voiceAudio'
+import { deferred } from '@/test/fetchStub'
 import { voiceNote } from '@/test/voiceFixtures'
 
 function voice(id: string, start: number, status: AnnotationVoice['audio_status'] = 'ready'): Annotation {

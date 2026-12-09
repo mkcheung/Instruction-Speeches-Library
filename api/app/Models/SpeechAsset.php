@@ -27,7 +27,6 @@ use Illuminate\Support\Carbon;
  * @property int $speech_id
  * @property string $kind
  * @property string $format
- * @property string|null $rendition
  * @property string $disk
  * @property string $path
  * @property string|null $original_filename
@@ -66,7 +65,7 @@ use Illuminate\Support\Carbon;
  * @property-read Speech|null $speech
  */
 #[Fillable([
-    'speech_id', 'kind', 'format', 'rendition', 'disk', 'path',
+    'speech_id', 'kind', 'format', 'disk', 'path',
     'original_filename', 'mime_type', 'byte_size', 'duration_seconds',
     'status', 'failure_code', 'failure_detail', 'is_primary',
     'upload_id', 'client_declared_bytes', 'temporary_path', 'temporary_byte_size', 'purge_claim_id', 'purge_reviewer_id', 'normalization_candidate_path',

@@ -13,7 +13,6 @@ use App\Services\Captions\CaptionService;
 use App\Services\Captions\EnsureCaptionJob;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * STEP-09-captions.md / the frozen STEP-09 backend contract §1, §4:
@@ -54,7 +53,7 @@ class CaptionController extends Controller
             ->first();
 
         return new JsonResponse([
-            'captions' => new CaptionResource($this->toResourceArray($captionsAsset)),
+            'captions' => new CaptionResource($captionsAsset),
         ]);
     }
 
@@ -73,7 +72,7 @@ class CaptionController extends Controller
         $captionsAsset = $captions->update($speechModel, (string) $request->validated('vtt'));
 
         return new JsonResponse([
-            'captions' => new CaptionResource($this->toResourceArray($captionsAsset)),
+            'captions' => new CaptionResource($captionsAsset),
         ]);
     }
 
@@ -107,31 +106,5 @@ class CaptionController extends Controller
         return new JsonResponse([
             'speech' => new SpeechResource($speechModel->fresh()),
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function toResourceArray(?SpeechAsset $captionsAsset): array
-    {
-        if ($captionsAsset === null) {
-            return [
-                'status' => 'unavailable', 'vtt' => null, 'failure_code' => null,
-                'updated_at' => null, 'asset_id' => null, 'revision' => null,
-            ];
-        }
-
-        $vtt = $captionsAsset->status === 'ready'
-            ? Storage::disk($captionsAsset->disk)->get($captionsAsset->path)
-            : null;
-
-        return [
-            'status' => $captionsAsset->status,
-            'vtt' => $vtt,
-            'failure_code' => $captionsAsset->failure_code,
-            'updated_at' => $captionsAsset->updated_at,
-            'asset_id' => $captionsAsset->id,
-            'revision' => $captionsAsset->content_revision,
-        ];
     }
 }

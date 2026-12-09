@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
 import { authSessionActions, selectAuthSession } from '@/features/auth/authSession'
 import type { CurrentUser } from '@/features/auth/types'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { createTestStore, clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf, methodOf, bodyOf } from '@/test/fetchStub'
 import { useEssayEditor } from '@/hooks/useEssayEditor'
 import type { Essay } from '@/features/essay/types'
@@ -26,15 +24,7 @@ const viewer = {
   email_verified: true, roles: [], onboarding_completed: true, onboarding_step: 4,
 } as unknown as CurrentUser
 
-function makeWrapper(store: ReturnType<typeof createTestStore>) {
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return <Provider store={store}>{children}</Provider>
-  }
-}
-
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore({ viewer })}>{children}</Provider>
-}
+const wrapper = storeWrapper({ viewer })
 
 describe('useEssayEditor', () => {
   beforeEach(() => clearCookies())
@@ -351,7 +341,7 @@ describe('useEssayEditor', () => {
       const store = createTestStore(withViewer ? { viewer } : {})
       const { result, unmount } = renderHook(
         () => useEssayEditor({ speechId: 1, reviewId: 1, initial: essay() }),
-        { wrapper: makeWrapper(store) },
+        { wrapper: storeWrapper({ store }) },
       )
       act(() => result.current.setHtml('<p>typed</p>'))
       act(() => mutate(store))

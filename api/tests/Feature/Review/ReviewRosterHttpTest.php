@@ -4,7 +4,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
 use App\Services\ReviewService;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -15,23 +14,15 @@ it('returns every review row regardless of status, while GET /reviews on the sam
     // same fixture in the same test, so the two sets of assertions can
     // never silently drift apart.
     Notification::fake();
-    $this->seed(RoleSeeder::class);
 
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
 
-    $invited = User::factory()->create();
-    $invited->assignRole('member');
-    $accepted = User::factory()->create();
-    $accepted->assignRole('member');
-    $published = User::factory()->create();
-    $published->assignRole('member');
-    $declined = User::factory()->create();
-    $declined->assignRole('member');
-    $abandoned = User::factory()->create();
-    $abandoned->assignRole('member');
-    $revoked = User::factory()->create();
-    $revoked->assignRole('member');
+    $invited = User::factory()->member()->create();
+    $accepted = User::factory()->member()->create();
+    $published = User::factory()->member()->create();
+    $declined = User::factory()->member()->create();
+    $abandoned = User::factory()->member()->create();
+    $revoked = User::factory()->member()->create();
 
     $speech = Speech::factory()->for($speaker)->create();
 
@@ -96,12 +87,8 @@ it('returns every review row regardless of status, while GET /reviews on the sam
 });
 
 it('refuses a non-owner the roster with 404, not 403', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
-    $stranger = User::factory()->create();
-    $stranger->assignRole('member');
+    $speaker = User::factory()->member()->create();
+    $stranger = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
 
     $response = $this->actingAs($stranger)->getJson("/api/speeches/{$speech->id}/review-roster");
@@ -111,10 +98,7 @@ it('refuses a non-owner the roster with 404, not 403', function () {
 });
 
 it('sorts the roster by last_transition_at desc, id asc', function () {
-    $this->seed(RoleSeeder::class);
-
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $speech = Speech::factory()->for($speaker)->create();
     // One instant for both tied rows: two now() calls can straddle a
     // second boundary (the column stores whole seconds), and then tieB is

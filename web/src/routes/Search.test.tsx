@@ -5,7 +5,7 @@ import Search from '@/routes/Search'
 import { transcriptApi } from '@/features/transcript/transcriptApi'
 import type { SpeechSearchResult } from '@/features/transcript/types'
 import { renderWithProviders, createTestStore, clearCookies } from '@/test/renderWithProviders'
-import { jsonResponse } from '@/test/fetchStub'
+import { jsonResponse, deferred } from '@/test/fetchStub'
 
 function speech(overrides: Partial<SpeechSearchResult> = {}): SpeechSearchResult {
   return {
@@ -25,11 +25,6 @@ function mockSearch(handler: (q: string) => Response | Promise<Response>) {
 }
 function enter(value: string) {
   fireEvent.change(screen.getByLabelText('Search text'), { target: { value } })
-}
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => { resolve = done })
-  return { promise, resolve }
 }
 const delay = () => act(async () => { await new Promise((done) => setTimeout(done, 350)) })
 

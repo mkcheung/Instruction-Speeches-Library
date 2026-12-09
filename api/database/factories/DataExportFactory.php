@@ -20,8 +20,8 @@ class DataExportFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'kind' => 'account',
-            'status' => 'processing',
+            'kind' => DataExport::KIND_ACCOUNT,
+            'status' => DataExport::STATUS_PROCESSING,
             'disk' => 'media',
         ];
     }
@@ -29,7 +29,7 @@ class DataExportFactory extends Factory
     public function ready(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'ready',
+            'status' => DataExport::STATUS_READY,
             'path' => 'exports/'.fake()->uuid().'.json',
             'byte_size' => fake()->numberBetween(200, 5000),
             'expires_at' => now()->addDays(7),

@@ -4,12 +4,12 @@ import { createTestStore } from '@/test/renderWithProviders'
 import { friendsResponse, makeFriend, relationship as relationshipResponse } from '@/test/friendsFixtures'
 import { connectionApi } from './connectionApi'
 import { connectionErrorMessage, selectConnectionSession } from './connectionSession'
+import { jsonResponse as json } from '@/test/fetchStub'
 
 const friend = makeFriend({ connection_id: 12, person: { id: 8, name: 'Alice Example', username: 'alice', avatar_url: '/avatar.jpg' }, mutual_friends_count: 3, requested_at: null, connected_at: '2026-01-01T00:00:00Z' })
 const friends = friendsResponse([friend], { total: 24, next_cursor: 'opaque+/=' })
 const relationship = relationshipResponse({ state: 'pending', direction: 'incoming', connection_id: 12 })
 const connection = { id: 12, state: 'pending', initiated_by_id: 8, note: null, requested_at: null, responded_at: null, connected_at: null }
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 let store: ReturnType<typeof createTestStore>
 beforeEach(() => { store = createTestStore(); document.cookie = 'XSRF-TOKEN=test; path=/' })
 afterEach(() => { store.dispatch(connectionApi.util.resetApiState()); vi.unstubAllGlobals() })

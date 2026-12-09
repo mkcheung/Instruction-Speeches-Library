@@ -4,23 +4,21 @@ namespace App\Http\Resources;
 
 use App\Models\Review;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * §7.2.3/§7.2.5 — the speech owner's full reviewer roster (every status,
  * including revoked), served only by `GET /speeches/{speech}/review-roster`
- * via `ReviewController::roster`. Deliberately NOT shared with
- * `ReviewResource`: that resource is also used by the reviewer's own
- * dashboard, where `annotations_count`/`published_annotations_count` have
- * no consumer, and `revoked_by_is_self` is meaningless outside the owner's
- * own view.
+ * via `ReviewController::roster`. Shares only ReviewResource's lifecycle
+ * fields: ReviewResource is also used by the reviewer's own dashboard,
+ * where `annotations_count`/`published_annotations_count` have no consumer,
+ * and `revoked_by_is_self` is meaningless outside the owner's own view.
  *
  * `speech` is omitted entirely (unlike `ReviewResource`) — this resource is
  * already scoped to one speech via the route, so it would be redundant.
  *
  * @mixin Review
  */
-class ReviewRosterResource extends JsonResource
+class ReviewRosterResource extends ReviewResource
 {
     /**
      * @return array<string, mixed>
@@ -28,18 +26,7 @@ class ReviewRosterResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'status' => $this->status,
-            'invitation_message' => $this->invitation_message,
-            'allow_preview' => $this->allow_preview,
-            'prior_commentary_shared' => $this->prior_commentary_shared,
-            'invited_at' => $this->invited_at,
-            'responded_at' => $this->responded_at,
-            'first_published_at' => $this->first_published_at,
-            'last_published_at' => $this->last_published_at,
-            'last_transition_at' => $this->last_transition_at,
-            'revoked_at' => $this->revoked_at,
-            'revocation_reason' => $this->revocation_reason,
+            ...$this->lifecycleFields(),
             'annotations_count' => $this->annotations_count,
             'published_annotations_count' => $this->published_annotations_count,
             // The speaker does not need an admin's user id — only whether

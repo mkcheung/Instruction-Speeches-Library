@@ -8,18 +8,15 @@ use App\Models\User;
 use App\Services\QuotaService;
 use App\Services\Voice\FfmpegVoiceNoteProcessor;
 use App\Services\Voice\WhisperVoiceNoteTranscriber;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 it('normalizes and transcribes a real voice-note fixture through ffmpeg and whisper cpp', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     $fixture = __DIR__.'/../../fixtures/whisper-smoke/spoken-fixture.m4a';
     $bytes = (string) file_get_contents($fixture);
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $coach = User::factory()->create();
     User::query()->whereKey($coach->id)->update(['storage_bytes_used' => strlen($bytes)]);
     $coach->assignRole('coach');

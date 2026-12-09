@@ -10,7 +10,6 @@ use App\Models\SpeechAsset;
 use App\Models\User;
 use App\Services\Voice\EraseReviewerVoiceNotes;
 use App\Services\Voice\VoiceNoteTranscriberContract;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
@@ -20,8 +19,7 @@ use Illuminate\Support\Str;
 
 function voiceReview(string $role = 'coach'): array
 {
-    $speaker = User::factory()->create();
-    $speaker->assignRole('member');
+    $speaker = User::factory()->member()->create();
     $reviewer = User::factory()->create();
     $reviewer->assignRole($role);
     $speech = Speech::factory()->for($speaker)->create();
@@ -32,7 +30,6 @@ function voiceReview(string $role = 'coach'): array
 }
 
 it('accepts a bounded direct voice upload and is idempotent without multipart bookkeeping', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -52,7 +49,6 @@ it('accepts a bounded direct voice upload and is idempotent without multipart bo
 });
 
 it('accepts real audio-only WebM bytes detected as video webm', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech] = voiceReview();
@@ -78,7 +74,6 @@ it('accepts real audio-only WebM bytes detected as video webm', function () {
 });
 
 it('rejects plain text claiming to be a WebM voice recording', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -103,7 +98,6 @@ it('rejects plain text claiming to be a WebM voice recording', function () {
 });
 
 it('fails and cleans a committed voice reservation when after-commit dispatch fails', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $coach, $speech, $review] = voiceReview();
     $dispatcher = Mockery::mock(Dispatcher::class);
@@ -129,7 +123,6 @@ it('fails and cleans a committed voice reservation when after-commit dispatch fa
 });
 
 it('denies direct voice creation to a member even when text commentary is allowed', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $member, $speech] = voiceReview('member');
@@ -137,7 +130,6 @@ it('denies direct voice creation to a member even when text commentary is allowe
 });
 
 it('categorically denies dual-role administrators from direct voice creation', function (string $privilegedRole) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -154,7 +146,6 @@ it('categorically denies dual-role administrators from direct voice creation', f
 })->with(['admin', 'super_admin']);
 
 it('denies voice creation when the coach review is not access-granting or is revoked', function (string $status, bool $revoked) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -175,7 +166,6 @@ it('denies voice creation when the coach review is not access-granting or is rev
 ]);
 
 it('denies anonymous, unverified, owner, and unrelated callers without leaking another review', function (string $caller) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [$speaker, , $speech, $review] = voiceReview();
@@ -213,7 +203,6 @@ it('never leaks whether a peer review annotation is a voice note via 403-vs-404 
     // could PATCH/DELETE a peer reviewer's annotation id and learn, via
     // 403 vs 404, whether it was a live voice note. Ownership must be
     // checked first regardless of email verification status.
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [$speaker, , $speech, $reviewA] = voiceReview();
@@ -224,8 +213,7 @@ it('never leaks whether a peer review annotation is a voice note via 403-vs-404 
         'transcript_status' => 'ready',
     ])->refresh();
 
-    $coachB = User::factory()->unverified()->create();
-    $coachB->assignRole('coach');
+    $coachB = User::factory()->unverified()->coach()->create();
     Review::factory()->accepted()->create([
         'speech_id' => $speech->id,
         'speech_owner_id' => $speaker->id,
@@ -250,7 +238,6 @@ it('never distinguishes a peer reviewer\'s voice annotation from a nonexistent o
     // back 404. Walking ids therefore revealed which of them were peers'
     // live voice notes. AnnotationController::update/destroy already
     // resolve entitlement first; these three now match.
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [$speaker, $coachB, $speech, $reviewB] = voiceReview();
@@ -265,8 +252,7 @@ it('never distinguishes a peer reviewer\'s voice annotation from a nonexistent o
     }
 
     // Coach A holds their own legitimate review on the SAME speech.
-    $coachA = User::factory()->create();
-    $coachA->assignRole('coach');
+    $coachA = User::factory()->coach()->create();
     Review::factory()->accepted()->create([
         'speech_id' => $speech->id,
         'speech_owner_id' => $speaker->id,
@@ -289,7 +275,6 @@ it('never distinguishes a peer reviewer\'s voice annotation from a nonexistent o
 
 it('lets the author fetch a playback URL for their own draft and published voice notes', function (bool $published) {
     // The coach preview plays the author's own notes, drafts included.
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -310,7 +295,6 @@ it('lets the author fetch a playback URL for their own draft and published voice
 ]);
 
 it('returns 404 for the playback URL once the author\'s review access is revoked', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -329,7 +313,6 @@ it('returns 404 for the playback URL once the author\'s review access is revoked
 });
 
 it('returns only the frozen public voice resource fields', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech] = voiceReview();
@@ -353,7 +336,6 @@ it('returns only the frozen public voice resource fields', function () {
 });
 
 it('requires a verified email across voice, preference, and erase-self APIs', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -380,7 +362,6 @@ it('requires a verified email across voice, preference, and erase-self APIs', fu
 });
 
 it('stores per-speech voice preference without replacing unrelated preferences', function () {
-    $this->seed(RoleSeeder::class);
     [$speaker, , $speech] = voiceReview();
     $speaker->update(['preferences' => ['unrelated' => ['kept' => true]]]);
     $this->actingAs($speaker)->getJson("/api/me/preferences/voice-commentary/{$speech->id}")->assertOk()->assertJsonPath('voice_commentary.mode', 'play');
@@ -389,7 +370,6 @@ it('stores per-speech voice preference without replacing unrelated preferences',
 });
 
 it('retries only the current failed transcript with a fresh attempt token', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -402,7 +382,6 @@ it('retries only the current failed transcript with a fresh attempt token', func
 });
 
 it('returns a failed retryable transcript state when retry dispatch fails', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $coach, $speech, $review] = voiceReview();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);
@@ -423,7 +402,6 @@ it('returns a failed retryable transcript state when retry dispatch fails', func
 });
 
 it('rejects retiming a voice note and preserves voice metadata on transcript patch', function () {
-    $this->seed(RoleSeeder::class);
     [, $coach, $speech, $review] = voiceReview();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);
     $annotation = Annotation::factory()->for($review)->create(['audio_asset_id' => $asset->id, 'transcript_status' => 'ready']);
@@ -435,7 +413,6 @@ it('rejects retiming a voice note and preserves voice metadata on transcript pat
 });
 
 it('restores the same soft-deleted voice note before delayed purge', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -450,7 +427,6 @@ it('restores the same soft-deleted voice note before delayed purge', function ()
 });
 
 it('prevents a demoted member from editing a ready voice transcript', function () {
-    $this->seed(RoleSeeder::class);
     [, $coach, $speech, $review] = voiceReview();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);
     $annotation = Annotation::factory()->for($review)->create(['audio_asset_id' => $asset->id, 'transcript_status' => 'ready']);
@@ -459,7 +435,6 @@ it('prevents a demoted member from editing a ready voice transcript', function (
 });
 
 it('requires a verified active coach to delete a voice note', function (string $denial) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -477,7 +452,6 @@ it('requires a verified active coach to delete a voice note', function (string $
 })->with(['demoted', 'unverified']);
 
 it('does not let an obsolete transcript attempt overwrite a newer retry', function () {
-    $this->seed(RoleSeeder::class);
     [, , $speech, $review] = voiceReview();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);
     $newAttempt = (string) Str::uuid();
@@ -488,7 +462,6 @@ it('does not let an obsolete transcript attempt overwrite a newer retry', functi
 });
 
 it('runs queued erase-self orchestration before reviewer identity is nulled', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -514,7 +487,6 @@ it('runs queued erase-self orchestration before reviewer identity is nulled', fu
 });
 
 it('erases a persisted normalization candidate claimed before ready CAS', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $coach, $speech, $review] = voiceReview();
     $temporary = "voice-uploads/{$coach->id}/{$review->id}/candidate/source";
@@ -540,11 +512,9 @@ it('erases a persisted normalization candidate claimed before ready CAS', functi
 });
 
 it('erasure is scoped to the requested reviewer and missing objects are idempotent', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $coachA, $speech, $reviewA] = voiceReview();
-    $coachB = User::factory()->create();
-    $coachB->assignRole('coach');
+    $coachB = User::factory()->coach()->create();
     $reviewB = Review::factory()->accepted()->create(['speech_id' => $speech->id, 'speech_owner_id' => $speech->user_id, 'reviewer_id' => $coachB->id]);
     $assetA = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready', 'byte_size' => 5]);
     $assetB = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready', 'byte_size' => 7]);
@@ -555,7 +525,6 @@ it('erasure is scoped to the requested reviewer and missing objects are idempote
 });
 
 it('does not clear reviewer identity when voice object deletion fails', function () {
-    $this->seed(RoleSeeder::class);
     [, $coach, $speech, $review] = voiceReview();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);
     Annotation::factory()->for($review)->create(['audio_asset_id' => $asset->id, 'body' => 'Retained', 'transcript_status' => 'ready']);
@@ -568,7 +537,6 @@ it('does not clear reviewer identity when voice object deletion fails', function
 });
 
 it('blocks new voice writes once erase-self has claimed the review', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -578,7 +546,6 @@ it('blocks new voice writes once erase-self has claimed the review', function ()
 });
 
 it('refuses Undo after purge has claimed the voice asset', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $coach, $speech, $review] = voiceReview();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'failed', 'purge_claim_id' => (string) Str::uuid()]);
@@ -589,7 +556,6 @@ it('refuses Undo after purge has claimed the voice asset', function () {
 });
 
 it('maps each voice asset status to its playback-url response', function (string $status, int $code, ?string $message) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -616,7 +582,6 @@ it('maps each voice asset status to its playback-url response', function (string
 ]);
 
 it('refuses a transcript retry while the voice audio is not ready', function (string $status) {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -632,7 +597,6 @@ it('refuses a transcript retry while the voice audio is not ready', function (st
 })->with(['processing', 'failed']);
 
 it('rejects a voice upload at the annotation cap before reserving quota or storing bytes', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -652,7 +616,6 @@ it('rejects a voice upload at the annotation cap before reserving quota or stori
 });
 
 it('accepts a voice upload one below the annotation cap', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -666,7 +629,6 @@ it('accepts a voice upload one below the annotation cap', function () {
 });
 
 it('rejects a text annotation at the annotation cap', function () {
-    $this->seed(RoleSeeder::class);
     [, $coach, $speech, $review] = voiceReview();
     $review->update(['annotations_count' => 200]);
 
@@ -680,7 +642,6 @@ it('rejects a text annotation at the annotation cap', function () {
 });
 
 it('refuses a voice-note Undo at the annotation cap and keeps the note deleted', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     Queue::fake();
     [, $coach, $speech, $review] = voiceReview();
@@ -699,7 +660,6 @@ it('refuses a voice-note Undo at the annotation cap and keeps the note deleted',
 });
 
 it('does not fail a newer transcript attempt when a retry dispatch fails', function () {
-    $this->seed(RoleSeeder::class);
     Storage::fake('media');
     [, $coach, $speech, $review] = voiceReview();
     $asset = SpeechAsset::factory()->voiceNote()->for($speech)->create(['status' => 'ready']);

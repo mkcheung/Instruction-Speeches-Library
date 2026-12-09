@@ -1,14 +1,10 @@
 <?php
 
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 
 it('registers a new user with just email and password', function () {
-    // CreateNewUser now assigns `member` unconditionally (§7.1), so this
-    // route 500s with RoleDoesNotExist unless the role exists first.
-    $this->seed(RoleSeeder::class);
     Notification::fake();
 
     $response = $this->postJson('/register', [
@@ -58,7 +54,6 @@ it('refuses to register a duplicate email', function () {
 });
 
 it('assigns the member role to a newly registered user', function () {
-    $this->seed(RoleSeeder::class);
     Notification::fake();
 
     $response = $this->postJson('/register', [
@@ -74,7 +69,6 @@ it('assigns the member role to a newly registered user', function () {
 });
 
 it('excludes a freshly registered member from reviewerCandidates because they have no username yet', function () {
-    $this->seed(RoleSeeder::class);
     Notification::fake();
 
     $response = $this->postJson('/register', [
@@ -95,10 +89,7 @@ it('excludes a freshly registered member from reviewerCandidates because they ha
 });
 
 it('includes a member with a username set in reviewerCandidates', function () {
-    $this->seed(RoleSeeder::class);
-
-    $user = User::factory()->create(['username' => 'reviewable']);
-    $user->assignRole('member');
+    $user = User::factory()->member()->create(['username' => 'reviewable']);
 
     $candidateIds = User::query()->reviewerCandidates()->pluck('id');
     expect($candidateIds)->toContain($user->id);

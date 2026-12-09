@@ -6,8 +6,7 @@ import * as Sentry from '@sentry/react'
  * SDK works against it unmodified; only the DSN differs from a real
  * Sentry.io project.
  *
- * Same optional-by-default shape as `VITE_ENABLE_SPIKES`
- * (`spikes-guard.ts`): nobody running this app without a GlitchTip
+ * Optional by default: nobody running this app without a GlitchTip
  * instance configured — which is every local-dev setup until someone
  * opts in — should see Sentry do anything. An empty/unset DSN is a
  * deliberate, silent no-op, not a thrown configuration error, so this is

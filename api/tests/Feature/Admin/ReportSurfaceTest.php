@@ -6,7 +6,6 @@ use App\Models\Review;
 use App\Models\Speech;
 use App\Models\User;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Tables\Table;
@@ -39,7 +38,6 @@ use Livewire\Livewire;
  * loaded in one Pest run without redeclaring anything.
  */
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     Filament::setCurrentPanel('admin');
     reportSurfaceTableWithoutIntl();
 });

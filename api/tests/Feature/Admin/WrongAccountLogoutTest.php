@@ -5,7 +5,6 @@ use App\Models\User;
 use App\Support\FilamentMfaStamp;
 use App\Support\FrontendUrl;
 use App\Support\Role;
-use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
@@ -22,19 +21,17 @@ class WrongAccountEnforcedCsrf extends PreventRequestForgery
 }
 
 beforeEach(function () {
-    $this->seed(RoleSeeder::class);
     $this->app->bind(PreventRequestForgery::class, WrongAccountEnforcedCsrf::class);
 });
 
 it('lets a denied reviewer post the actual sign-out form and log in as an admin', function (string $role) {
     $reviewer = User::factory()->create();
     $reviewer->assignRole($role);
-    $admin = User::factory()->create([
+    $admin = User::factory()->admin()->create([
         'password' => bcrypt('admin-password'),
         'two_factor_secret' => 'E2EADMINE2EADMIN',
         'two_factor_confirmed_at' => now(),
     ]);
-    $admin->assignRole(Role::ADMIN);
 
     $denied = $this->actingAs($reviewer)->withSession([
         'private_state' => 'reviewer-only state',

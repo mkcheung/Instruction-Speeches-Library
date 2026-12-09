@@ -6,14 +6,13 @@ import { createTestStore } from '@/test/renderWithProviders'
 import { connectionApi } from './connectionApi'
 import { selectAuthSession } from '@/features/auth/authSession'
 import { selectConnectionSession, selectEligibleConnectionViewer, revalidateConnectionSession } from './connectionSession'
+import { jsonResponse as json, deferred } from '@/test/fetchStub'
 
 const me = (id: string, roles: string[] = [], username: string | null = `person-${id}`): MeResponse => ({
   user: { id, username, roles, email: `${id}@test.local`, first_name: id, last_name: null,
     display_name: id, email_verified: true, onboarding_completed: true, onboarding_step: 4,
     storage_bytes_used: 0, quota_bytes: 100, uploads_in_flight: 0 },
 })
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-function deferred() { let resolve!: (value: Response) => void; const promise = new Promise<Response>((yes) => { resolve = yes }); return { promise, resolve } }
 const stores: ReturnType<typeof createTestStore>[] = []
 function makeStore() { const store = createTestStore(); stores.push(store); return store }
 beforeEach(() => { document.cookie = 'XSRF-TOKEN=test; path=/' })

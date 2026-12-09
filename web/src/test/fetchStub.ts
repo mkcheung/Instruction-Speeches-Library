@@ -22,3 +22,12 @@ export async function bodyOf(input: RequestInfo | URL): Promise<Record<string, u
     return {}
   }
 }
+
+/** A promise plus its `resolve`/`reject`, for holding a response (or any value) open until the test releases it.
+ * `T` defaults to `Response` because most callers park a fetch. */
+export function deferred<T = Response>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no })
+  return { promise, resolve, reject }
+}

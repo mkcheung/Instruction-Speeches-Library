@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\ApplicationDocumentWork;
 use App\Services\CoachApplicationSubmissionService;
 use App\Services\StorageObjectRemover;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -15,9 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 function admissionApplicant(string $status = 'draft'): array
 {
-    test()->seed(RoleSeeder::class);
-    $user = User::factory()->create();
-    $user->assignRole('member');
+    $user = User::factory()->member()->create();
     $application = CoachApplication::query()->create(['user_id' => $user->id, 'status' => $status, 'statement' => 's']);
 
     return [$user, $application];

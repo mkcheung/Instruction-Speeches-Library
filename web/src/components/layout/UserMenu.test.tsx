@@ -6,6 +6,7 @@ import { profileApi } from '@/features/profile/profileApi'
 import type { CurrentUser } from '@/features/auth/types'
 import type { PublicProfile } from '@/features/profile/types'
 import { clearCookies, renderWithProviders } from '@/test/renderWithProviders'
+import { jsonResponse as json } from '@/test/fetchStub'
 
 const member: CurrentUser = {
   id: '9004', email: 'member@e2e.test', first_name: 'Milo', last_name: 'Member',
@@ -15,9 +16,6 @@ const member: CurrentUser = {
 const coach: CurrentUser = { ...member, id: '9003', username: 'e2e-coach', display_name: 'Cora Coach' }
 const portrait = 'https://media.speechcoach.test/avatars/milo.jpg?signature=one'
 const replacement = 'https://media.speechcoach.test/avatars/milo-new.jpg?signature=two'
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { 'Content-Type': 'application/json' },
-})
 function profile(user: CurrentUser, avatar_url: string | null = portrait): PublicProfile {
   return { id: Number(user.id), username: user.username!, display_name: user.display_name,
     bio: null, location: null, avatar_url }

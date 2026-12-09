@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { Provider } from 'react-redux'
-import { createTestStore, clearCookies } from '@/test/renderWithProviders'
+import { clearCookies, storeWrapper } from '@/test/renderWithProviders'
 import { jsonResponse, urlOf, methodOf } from '@/test/fetchStub'
 import {
   useGetMyCoachApplicationQuery,
@@ -19,9 +17,7 @@ async function jsonBodyOf(input: RequestInfo | URL): Promise<Record<string, unkn
   }
 }
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <Provider store={createTestStore()}>{children}</Provider>
-}
+const wrapper = storeWrapper()
 
 const COACH_APPLICATION = {
   id: 42,
